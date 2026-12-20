@@ -110,6 +110,22 @@
   .sync .dot{width:9px;height:9px;border-radius:50%;background:#8aa5ba;flex:none}
   .sync.on .dot{background:var(--green);box-shadow:0 0 9px rgba(62,207,110,.9)}
   .sync.on{color:#b9f4cd}
+  /* botões de admin (embaralhar/limpar) só aparecem depois do PIN */
+  .admin-only{display:none !important}
+  body.is-admin .admin-only{display:inline-block !important}
+  .btn.admin-toggle{
+    min-height:36px;padding:6px 14px;font-size:13.5px;border-radius:999px;
+    background:rgba(4,31,61,.55);border:1px solid var(--line2);color:var(--muted);
+    box-shadow:none;font-family:"Barlow Condensed",sans-serif;font-weight:600;
+    letter-spacing:.1em;text-transform:uppercase;opacity:.85;
+  }
+  .btn.admin-toggle:hover{opacity:1;color:#ffe9bd}
+  body.is-admin .btn.admin-toggle{color:#b9f4cd;border-color:rgba(62,207,110,.55)}
+  /* visitante: bracket é só leitura visual */
+  body:not(.is-admin) .slot .score{pointer-events:none}
+  body:not(.is-admin) .slot .pick{cursor:default}
+  body:not(.is-admin) .slot .pick:hover:not(:disabled){background:none}
+  body:not(.is-admin) .match-head .undo{display:none}
 
   .confirmbar{
     display:none;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:0 auto 14px;max-width:760px;
@@ -273,8 +289,9 @@
   </header>
 
   <div class="toolbar">
-    <button class="btn primary" id="shuffleBtn" type="button">Embaralhar times</button>
-    <button class="btn" id="clearBtn" type="button">Limpar resultados</button>
+    <button class="btn primary admin-only" id="shuffleBtn" type="button">Embaralhar times</button>
+    <button class="btn admin-only" id="clearBtn" type="button">Limpar resultados</button>
+    <button class="btn admin-toggle" id="adminBtn" type="button" title="Área do organizador">🔒 Admin</button>
     <span class="sync" id="syncStatus" title="Sincronização"><span class="dot"></span><span id="syncText">local</span></span>
   </div>
   <div class="confirmbar" id="confirmBar" role="alert">
@@ -321,7 +338,7 @@
     ],
     t4: [
       {name:"zarB", avatar:"https://avatars.fastly.steamstatic.com/2399cf5c3893c6eb237248217821f0240cef14a9_medium.jpg"},
-      {name:"Gominho", avatar:null}
+      {name:"gominho", avatar:"https://avatars.fastly.steamstatic.com/196d7712f1d419509e1351389b0cb7d07e9ab76a_medium.jpg"}
     ],
     t5: [
       {name:"motion", avatar:"https://avatars.fastly.steamstatic.com/0d8a70a4820c823091f36d846703ed7b59851043_medium.jpg"},
@@ -751,14 +768,54 @@
   function storedPin(){
     try{ return sessionStorage.getItem("bracket-admin-pin") || ""; }catch(e){ return ""; }
   }
-  function guardEdit(){
-    if (!pinRequired) return true;
-    if (storedPin()) return true;
-    var pin = window.prompt("PIN de edição:");
-    if (pin === null || pin === "") return false;
-    try{ sessionStorage.setItem("bracket-admin-pin", pin); }catch(e){}
-    return true;
+  var isAdmin = false;
+  var pinKnown = false;   /* já sabemos se o servidor exige PIN */
+  function setAdmin(on){
+    isAdmin = !!on;
+    document.body.classList.toggle("is-admin", isAdmin);
+    var btn = document.getElementById("adminBtn");
+    if (btn) btn.textContent = isAdmin ? "Admin ✓ · sair" : "🔒 Admin";
   }
+  function checkPin(pin){
+    return fetch(SYNC_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "x-admin-pin":pin},
+      body: JSON.stringify({check:true})
+    }).then(function(r){
+      if (r.ok) return "ok";
+      if (r.status === 429) return "locked";
+      return "wrong";
+    }).catch(function(){ return "offline"; });
+  }
+  function guardEdit(){
+    if (isAdmin) return true;
+    if (pinKnown && !pinRequired) return true;  /* servidor sem PIN / modo local */
+    toast("Só o organizador pode editar o bracket.");
+    return false;
+  }
+  document.getElementById("adminBtn").addEventListener("click", function(){
+    if (isAdmin){
+      try{ sessionStorage.removeItem("bracket-admin-pin"); }catch(e){}
+      setAdmin(false);
+      toast("Você saiu do modo admin.");
+      return;
+    }
+    var pin = window.prompt("PIN do organizador:");
+    if (pin === null || pin === "") return;
+    checkPin(pin).then(function(result){
+      if (result === "ok"){
+        try{ sessionStorage.setItem("bracket-admin-pin", pin); }catch(e){}
+        setAdmin(true);
+        toast("Modo admin liberado.");
+      } else if (result === "locked"){
+        toast("Muitas tentativas de PIN. Tente de novo em alguns minutos.");
+      } else if (result === "offline"){
+        toast("Sem conexão com o servidor pra validar o PIN.");
+      } else {
+        toast("PIN incorreto.");
+      }
+    });
+  });
   function validState(s){
     return !!(s && Array.isArray(s.teams) && s.teams.length === 7 &&
               Array.isArray(s.seeds) && s.seeds.length === 7 &&
@@ -776,6 +833,8 @@
       return r.json();
     }).then(function(data){
       pinRequired = !!data.pinRequired;
+      pinKnown = true;
+      if (!pinRequired) setAdmin(true);  /* servidor sem PIN: edição liberada */
       if (!data.configured){ syncOn = false; setSyncStatus(false); return; }
       syncOn = true; setSyncStatus(true);
       if (!data.state) return;
@@ -784,6 +843,7 @@
       if (force || (newer && !editing && !pushing)) applyRemote(data);
     }).catch(function(){
       syncOn = false; setSyncStatus(false);
+      if (!pinKnown){ pinKnown = true; if (!storedPin()) setAdmin(true); }  /* modo local */
     });
   }
   function pushRemote(){
@@ -798,6 +858,7 @@
     }).then(function(r){
       if (r.status === 401){
         try{ sessionStorage.removeItem("bracket-admin-pin"); }catch(e){}
+        setAdmin(false);
         toast("PIN incorreto — edição não salva.");
         return pullRemote(true);
       }
@@ -818,6 +879,15 @@
   }
 
   render();
+  if (storedPin()){
+    setAdmin(true);
+    checkPin(storedPin()).then(function(result){
+      if (result === "wrong" || result === "locked"){
+        try{ sessionStorage.removeItem("bracket-admin-pin"); }catch(e){}
+        setAdmin(false);
+      }
+    });
+  }
   pullRemote(true);
   setInterval(function(){ pullRemote(false); }, 3000);
 })();

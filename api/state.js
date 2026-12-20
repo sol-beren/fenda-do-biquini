@@ -169,6 +169,10 @@ module.exports = async (req, res) => {
         await redisCommand(cfg, ["DEL", failKey]);
       }
       const body = await readBody(req);
+      // validação de PIN sem alterar o estado (botão Admin do site)
+      if (body && body.check === true) {
+        return send(res, 200, { ok: true, pinRequired });
+      }
       const state = body && body.state;
       if (!validState(state)) {
         return send(res, 400, { error: "Estado inválido." });
