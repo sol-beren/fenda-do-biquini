@@ -1,7 +1,8 @@
-// Link da live do YouTube — Vercel Serverless Function.
+// Link da live (YouTube ou TikTok) — Vercel Serverless Function.
 // Persistência: Upstash Redis (REST), sem dependências npm.
 // Mesmas variáveis do api/state.js / api/chat.js.
 // GET  -> { configured, url } (url null se nenhuma live configurada)
+// GET ?stream=1 -> se TikTok: { live, title, flv, user } via api-live pública
 // POST {url} + header x-admin-pin -> admin salva o link (exige ADMIN_PIN)
 // POST {url:""} + PIN -> limpa o link
 
@@ -134,14 +135,112 @@ function youtubeId(raw) {
   return null;
 }
 
+// TikTok: tiktok.com/@usuario/live (ou /@usuario) -> usuario; link curto -> {short}
+function tiktokUser(raw) {
+  if (typeof raw !== "string") return null;
+  let u;
+  try { u = new URL(raw.trim()); } catch (e) { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.toLowerCase();
+  if (host === "vt.tiktok.com" || host === "vm.tiktok.com") return { short: u.href };
+  if (host === "tiktok.com" || host === "www.tiktok.com" || host === "m.tiktok.com") {
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (parts.length >= 1 && parts[0].startsWith("@")) {
+      const user = parts[0].slice(1);
+      if (/^[A-Za-z0-9._]{2,30}$/.test(user)) return { user };
+    }
+  }
+  return null;
+}
+
+async function resolveTikTokShort(shortUrl) {
+  let url = shortUrl;
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "manual",
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+    });
+    const loc = res.headers.get("location");
+    if (!loc) return null;
+    const next = new URL(loc, url).href;
+    const t = tiktokUser(next);
+    if (t && t.user) return t.user;
+    url = next;
+  }
+  return null;
+}
+
+// Retorna URL canônica pra salvar, ou null se inválida.
+async function canonicalLiveUrl(raw) {
+  if (youtubeId(raw)) return raw.trim();
+  const t = tiktokUser(raw);
+  if (!t) return null;
+  const user = t.user || (await resolveTikTokShort(t.short).catch(() => null));
+  if (!user) return null;
+  return `https://www.tiktok.com/@${user}/live`;
+}
+
+function extractFlv(liveRoom) {
+  const pick = (sd) => {
+    try {
+      const inner = JSON.parse(sd.pull_data.stream_data);
+      const data = inner.data || {};
+      return (
+        data.hd?.main?.flv ||
+        data.origin?.main?.flv ||
+        data.sd?.main?.flv ||
+        null
+      );
+    } catch (e) { return null; }
+  };
+  // streamData = h264 (hd 720p); hevcStreamData.origin também é h264 1080p
+  return pick(liveRoom.streamData || {}) || pick(liveRoom.hevcStreamData || {});
+}
+
+async function tiktokStream(user) {
+  const api =
+    "https://www.tiktok.com/api-live/user/room/?aid=1988&sourceType=54&uniqueId=" +
+    encodeURIComponent(user);
+  const res = await fetch(api, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+      Referer: `https://www.tiktok.com/@${user}/live`,
+    },
+  });
+  if (!res.ok) return { live: false, user };
+  const data = await res.json().catch(() => null);
+  const room = data?.data?.liveRoom;
+  if (!room || room.status !== 2) return { live: false, user, title: room?.title || null };
+  const flv = extractFlv(room);
+  if (!flv) return { live: false, user, title: room.title || null };
+  return { live: true, user, title: room.title || null, flv };
+}
+
+function sendCached(res, status, obj) {
+  res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.status(status).json(obj);
+}
+
 module.exports = async (req, res) => {
   const cfg = redisConfig();
 
   try {
     if (req.method === "GET") {
-      if (!cfg) return send(res, 200, { configured: false, url: null });
+      const wantStream = /[?&]stream=1(&|$)/.test(req.url || "");
+      if (!cfg) {
+        return wantStream
+          ? sendCached(res, 200, { live: false })
+          : send(res, 200, { configured: false, url: null });
+      }
       const url = (await redisCommand(cfg, ["GET", KEY])) || null;
-      return send(res, 200, { configured: true, url });
+      if (!wantStream) return send(res, 200, { configured: true, url });
+      const t = url ? tiktokUser(url) : null;
+      if (!t || !t.user) return sendCached(res, 200, { live: false, url });
+      const info = await tiktokStream(t.user).catch(() => ({ live: false, user: t.user }));
+      return sendCached(res, 200, { ...info, url });
     }
 
     if (req.method === "POST") {
@@ -160,13 +259,14 @@ module.exports = async (req, res) => {
         await redisCommand(cfg, ["DEL", KEY]);
         return send(res, 200, { ok: true, url: null });
       }
-      if (!youtubeId(url)) {
+      const canonical = await canonicalLiveUrl(url);
+      if (!canonical) {
         return send(res, 400, {
-          error: "URL inválida — cole o link do vídeo/live do YouTube.",
+          error: "URL inválida — cole o link da live do YouTube ou do TikTok.",
         });
       }
-      await redisCommand(cfg, ["SET", KEY, url]);
-      return send(res, 200, { ok: true, url });
+      await redisCommand(cfg, ["SET", KEY, canonical]);
+      return send(res, 200, { ok: true, url: canonical });
     }
 
     res.setHeader("Allow", "GET, POST");

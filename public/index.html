@@ -346,7 +346,9 @@
   .live-mini-btn{border:none;background:rgba(91,58,18,.15);color:#5b3a12;width:28px;height:28px;
     border-radius:50%;font-size:14px;font-weight:800;cursor:pointer;flex:none;line-height:1}
   .live-mini-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000}
-  .live-mini-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .live-mini-frame iframe,.live-mini-frame video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+  .live-video{object-fit:contain}
+  .live-fallback-btn{display:inline-block;margin-top:12px;background:#fe2c55;color:#fff;font-weight:800;padding:10px 18px;border-radius:999px;text-decoration:none}
   .live-overlay{position:fixed;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
     background:rgba(2,20,40,.72);padding:14px}
   .live-overlay.open{display:flex}
@@ -360,7 +362,7 @@
     border-radius:50%;font-size:16px;font-weight:800;cursor:pointer;flex:none}
   .live-body{padding:14px}
   .live-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-  .live-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .live-frame iframe,.live-frame video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
   .live-empty{color:var(--muted);text-align:center;font-weight:700;font-size:17px;padding:34px 10px}
   .live-admin{display:none;margin-top:14px;border-top:2px solid rgba(255,217,59,.35);padding-top:12px}
   body.is-admin .live-admin{display:block}
@@ -460,9 +462,9 @@
     <div class="live-body">
       <div id="liveContent"><div class="live-empty">A live ainda não começou 🧽</div></div>
       <form class="live-admin" id="liveForm">
-        <label for="liveUrl">Link da live no YouTube (só o organizador vê isto)</label>
+        <label for="liveUrl">Link da live no YouTube ou TikTok (só o organizador vê isto)</label>
         <div class="live-row">
-          <input id="liveUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" />
+          <input id="liveUrl" type="url" maxlength="300" placeholder="YouTube ou TikTok: https://www.tiktok.com/@usuario/live" autocomplete="off" />
           <button class="live-save" id="liveSave" type="submit">Salvar</button>
           <button class="live-remove" id="liveRemove" type="button">Remover</button>
         </div>
@@ -1217,7 +1219,7 @@
 </script>
 
 <script>
-/* ---------- live do YouTube ---------- */
+/* ---------- live (YouTube ou TikTok) ---------- */
 (function(){
   "use strict";
   var fab = document.getElementById("liveFab");
@@ -1236,10 +1238,12 @@
   if (!fab || !overlay) return;
 
   var currentUrl = null;
+  var streamInfo = null; /* {live, flv, title, user} quando TikTok */
   var open = false;
   var saving = false;
-  var miniId = null; /* id do vídeo carregado no mini-player */
+  var miniId = null;
   var dismissedId = null;
+  var players = []; /* mpegts players ativos pra destruir */
   try { dismissedId = sessionStorage.getItem("live-mini-dismissed") || null; } catch(e){}
 
   function youtubeId(raw){
@@ -1264,36 +1268,135 @@
     return null;
   }
 
+  function tiktokUser(raw){
+    if (!raw || typeof raw !== "string") return null;
+    var u;
+    try { u = new URL(raw.trim()); } catch(e){ return null; }
+    var host = u.hostname.toLowerCase();
+    if (host === "vt.tiktok.com" || host === "vm.tiktok.com") return "(link curto)";
+    if (host === "tiktok.com" || host === "www.tiktok.com" || host === "m.tiktok.com"){
+      var parts = u.pathname.split("/").filter(Boolean);
+      if (parts.length >= 1 && parts[0].charAt(0) === "@"){
+        var user = parts[0].slice(1);
+        if (/^[A-Za-z0-9._]{2,30}$/.test(user)) return user;
+      }
+    }
+    return null;
+  }
+
+  function liveKey(){
+    var yt = youtubeId(currentUrl);
+    if (yt) return "yt:" + yt;
+    var tt = tiktokUser(currentUrl);
+    if (tt) return "tt:" + tt;
+    return null;
+  }
+  function isTikTok(){ return !!tiktokUser(currentUrl); }
+  function streamReady(){ return isTikTok() && streamInfo && streamInfo.live && streamInfo.flv; }
+
+  function destroyPlayers(){
+    players.forEach(function(p){
+      try { p.pause(); p.unload(); p.detachMediaElement(); p.destroy(); } catch(e){}
+    });
+    players = [];
+  }
+
+  var mpegtsLoading = null;
+  function loadMpegts(){
+    if (window.mpegts) return Promise.resolve(window.mpegts);
+    if (mpegtsLoading) return mpegtsLoading;
+    mpegtsLoading = new Promise(function(resolve, reject){
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js";
+      s.onload = function(){ resolve(window.mpegts); };
+      s.onerror = function(){ mpegtsLoading = null; reject(new Error("mpegts")); };
+      document.head.appendChild(s);
+    });
+    return mpegtsLoading;
+  }
+
+  function fallbackTikTok(container){
+    container.textContent = "";
+    var box = document.createElement("div");
+    box.className = "live-empty";
+    var p = document.createElement("div");
+    p.textContent = "Não deu pra tocar aqui 😢";
+    var a = document.createElement("a");
+    a.href = currentUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.className = "live-fallback-btn";
+    a.textContent = "Assistir no TikTok ↗";
+    box.appendChild(p);
+    box.appendChild(a);
+    container.appendChild(box);
+  }
+
+  function mountTikTok(container){
+    var video = document.createElement("video");
+    video.className = "live-video";
+    video.muted = true;
+    video.autoplay = true;
+    video.controls = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    container.appendChild(video);
+    var flv = streamInfo.flv;
+    loadMpegts().then(function(mpegts){
+      if (!video.isConnected) return;
+      if (!mpegts || !mpegts.isSupported()){ fallbackTikTok(container); return; }
+      var player = mpegts.createPlayer(
+        { type: "flv", isLive: true, url: flv },
+        { enableStashBuffer: false, liveBufferLatencyChasing: true }
+      );
+      players.push(player);
+      player.on(mpegts.Events.ERROR, function(){ fallbackTikTok(container); });
+      player.attachMediaElement(video);
+      player.load();
+      var pr = video.play();
+      if (pr && pr.catch) pr.catch(function(){});
+    }).catch(function(){ if (video.isConnected) fallbackTikTok(container); });
+  }
+
+  function mountYouTube(container, id, autoplay){
+    var iframe = document.createElement("iframe");
+    iframe.src = "https://www.youtube-nocookie.com/embed/" + id +
+      (autoplay ? "?autoplay=1&mute=1&playsinline=1&rel=0" : "?rel=0");
+    iframe.title = "Live do campeonato no YouTube";
+    iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+    iframe.setAttribute("allowfullscreen", "");
+    iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    container.appendChild(iframe);
+  }
+
   function syncMini(){
     if (!mini || !miniFrame) return;
-    var id = youtubeId(currentUrl);
-    var show = !!id && !open && id !== dismissedId;
+    var key = liveKey();
+    var ready = !!youtubeId(currentUrl) || streamReady();
+    var show = ready && !open && key !== dismissedId;
     if (!show){
       mini.hidden = true;
-      if (miniId){ miniFrame.textContent = ""; miniId = null; }
+      if (miniId){ destroyPlayers(); miniFrame.textContent = ""; miniId = null; }
       return;
     }
     mini.hidden = false;
-    if (miniId !== id){
+    if (miniId !== key){
+      destroyPlayers();
       miniFrame.textContent = "";
-      var iframe = document.createElement("iframe");
-      iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&rel=0";
-      iframe.title = "Live do campeonato no YouTube (mini-player)";
-      iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
-      iframe.setAttribute("allowfullscreen", "");
-      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-      miniFrame.appendChild(iframe);
-      miniId = id;
+      if (isTikTok()) mountTikTok(miniFrame);
+      else mountYouTube(miniFrame, youtubeId(currentUrl), true);
+      miniId = key;
     }
   }
 
   function render(){
-    var id = youtubeId(currentUrl);
-    fab.classList.toggle("on", !!id);
+    var key = liveKey();
+    fab.classList.toggle("on", !!youtubeId(currentUrl) || streamReady());
     syncMini();
     if (!open) return;
+    destroyPlayers();
     content.textContent = "";
-    if (!id){
+    if (!key){
       var empty = document.createElement("div");
       empty.className = "live-empty";
       empty.textContent = "A live ainda não começou 🧽";
@@ -1302,19 +1405,31 @@
     }
     var frame = document.createElement("div");
     frame.className = "live-frame";
-    var iframe = document.createElement("iframe");
-    iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0";
-    iframe.title = "Live do campeonato no YouTube";
-    iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
-    iframe.setAttribute("allowfullscreen", "");
-    iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    frame.appendChild(iframe);
     content.appendChild(frame);
+    if (isTikTok()){
+      if (streamReady()) mountTikTok(frame);
+      else fallbackTikTok(frame);
+    } else {
+      mountYouTube(frame, youtubeId(currentUrl), false);
+    }
   }
 
   function showErr(msg){
     errEl.textContent = msg || "";
     errEl.classList.toggle("show", !!msg);
+  }
+
+  function fetchStream(){
+    if (!isTikTok()){ streamInfo = null; return Promise.resolve(); }
+    return fetch("/api/live?stream=1", {cache:"no-store"}).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(data){
+      var prev = streamInfo && streamInfo.flv;
+      streamInfo = data || null;
+      if ((streamInfo && streamInfo.flv) !== prev) render();
+      else { fab.classList.toggle("on", streamReady()); syncMini(); }
+    }).catch(function(){ /* mantém */ });
   }
 
   function fetchLive(){
@@ -1325,30 +1440,33 @@
       var next = (data && typeof data.url === "string" && data.url) ? data.url : null;
       if (next !== currentUrl){
         currentUrl = next;
+        streamInfo = null;
         if (document.activeElement !== urlEl) urlEl.value = currentUrl || "";
         render();
       }
+      return fetchStream();
     }).catch(function(){ /* mantém o estado atual */ });
   }
 
   function openPanel(){
     open = true;
     overlay.classList.add("open");
-    render(); /* syncMini esconde e desliga o mini pra não tocar dois áudios */
+    render();
     fetchLive();
   }
   function closePanel(){
     open = false;
     overlay.classList.remove("open");
-    content.textContent = ""; /* para o player */
+    destroyPlayers();
+    content.textContent = "";
     showErr("");
-    syncMini(); /* mini volta se a live continuar on e não foi dispensado */
+    syncMini();
   }
 
   fab.addEventListener("click", openPanel);
   if (miniExpand) miniExpand.addEventListener("click", openPanel);
   if (miniClose) miniClose.addEventListener("click", function(){
-    dismissedId = youtubeId(currentUrl);
+    dismissedId = liveKey();
     try { sessionStorage.setItem("live-mini-dismissed", dismissedId || ""); } catch(e){}
     syncMini();
   });
@@ -1378,8 +1496,10 @@
         return;
       }
       currentUrl = res.data.url || null;
+      streamInfo = null;
       urlEl.value = currentUrl || "";
       render();
+      fetchStream();
     }).catch(function(){
       showErr("Sem conexão. Tenta de novo.");
     }).then(function(){
@@ -1392,8 +1512,8 @@
   form.addEventListener("submit", function(e){
     e.preventDefault();
     var url = urlEl.value.trim();
-    if (!youtubeId(url)){
-      showErr("Cole um link válido do YouTube (watch, live ou youtu.be).");
+    if (!youtubeId(url) && !tiktokUser(url)){
+      showErr("Cole um link válido do YouTube ou do TikTok.");
       return;
     }
     save(url);
