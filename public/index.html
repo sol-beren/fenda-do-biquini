@@ -105,6 +105,31 @@
   @media (max-width:640px){ .corner-char{width:88px; left:4px; bottom:2px} }
   @media (max-width:560px){ .header-decor .c-squid,.header-decor .c-pine{display:none} }
 
+  /* ---------- placar ao vivo (Cybershoke) ---------- */
+  .scorebar{display:none; margin:18px auto 4px; max-width:920px; text-align:center}
+  .scorebar.show{display:block}
+  .scorebar a{
+    display:inline-flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:center;
+    padding:11px 22px; border-radius:999px; text-decoration:none; color:var(--ink);
+    background:linear-gradient(180deg,rgba(11,44,78,.92),rgba(7,30,56,.92));
+    border:2px solid var(--sponge); box-shadow:0 8px 22px rgba(0,0,0,.4);
+    font-family:"Fredoka",sans-serif; font-size:17px; font-weight:600; max-width:100%;
+  }
+  .scorebar a:hover{filter:brightness(1.15)}
+  .scorebar .live-dot{color:#ff5252; font-weight:700; letter-spacing:.06em}
+  .scorebar .live-dot::before{content:"\25CF "; animation:scorePulse 1.2s infinite}
+  @keyframes scorePulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .scorebar .map{color:var(--sponge)}
+  .scorebar .nums{font-size:22px; font-weight:700; color:#fff}
+  .score-admin{display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:10px}
+  body.is-admin .score-admin{display:flex}
+  .score-admin input{
+    min-height:40px; width:min(420px,86vw); padding:8px 14px; border-radius:12px;
+    border:2px solid var(--brown); background:rgba(7,30,56,.9); color:var(--ink);
+    font-family:"Fredoka",sans-serif; font-size:15px;
+  }
+  .score-admin .btn{min-height:40px; padding:6px 16px; font-size:15px}
+
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:20px 0 16px}
   .btn{
     max-width:100%;white-space:normal;min-height:44px;padding:9px 20px;border-radius:12px;border:2px solid var(--brown);
@@ -492,6 +517,21 @@
       <img class="c-gary" src="assets/gary.png" alt="" />
     </div>
   </header>
+
+
+  <div class="scorebar" id="scoreBar">
+    <a id="scoreLink" href="#" target="_blank" rel="noopener">
+      <span class="live-dot" id="scoreStatus">AO VIVO</span>
+      <span class="map" id="scoreMap"></span>
+      <span id="scoreTeams"></span>
+      <span class="nums" id="scoreNums"></span>
+    </a>
+    <div class="score-admin">
+      <input id="scoreUrl" type="url" placeholder="Link da partida no Cybershoke (cybershoke.net/pt/match/...)" />
+      <button class="btn primary" id="scoreSave" type="button">Acompanhar</button>
+      <button class="btn" id="scoreClear" type="button">Parar</button>
+    </div>
+  </div>
 
   <div class="toolbar">
     <button class="btn primary admin-only" id="shuffleBtn" type="button">Embaralhar times</button>
@@ -2013,6 +2053,75 @@
   clearBtn.addEventListener("click", function(){ postAction({clear:true}, clearBtn); });
 
   fetchMap();
+})();
+</script>
+
+<script>
+/* ---------- placar ao vivo (Cybershoke) ---------- */
+(function(){
+  var bar = document.getElementById("scoreBar");
+  if (!bar) return;
+  var link = document.getElementById("scoreLink");
+  var statusEl = document.getElementById("scoreStatus");
+  var mapEl = document.getElementById("scoreMap");
+  var teamsEl = document.getElementById("scoreTeams");
+  var numsEl = document.getElementById("scoreNums");
+  var last = null;
+
+  function render(d){
+    if (!d || !d.url){ bar.classList.remove("show"); return; }
+    if (d.finished && d.finishedAt && Date.now() - d.finishedAt > 30*60*1000){
+      bar.classList.remove("show"); return;
+    }
+    link.href = d.url;
+    statusEl.textContent = d.finished ? "Fim de jogo" : (d.live ? "AO VIVO" : "Aguardando");
+    statusEl.style.color = d.live ? "" : "var(--sponge)";
+    mapEl.textContent = d.map || "";
+    var t = d.teams || [[],[]];
+    var a = (t[0]||[]).join(" + "), b = (t[1]||[]).join(" + ");
+    teamsEl.textContent = (a && b) ? (a + "  ×  " + b) : (a || b || "Partida no Cybershoke");
+    numsEl.textContent = (d.score && (d.live || d.finished))
+      ? (d.score[0] + " × " + d.score[1]) : "";
+    bar.classList.add("show");
+  }
+
+  function poll(){
+    fetch("/api/score", {cache:"no-store"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d) return;
+        if (d.error && last) return; /* mantém último placar bom */
+        last = d;
+        render(d);
+      })
+      .catch(function(){});
+  }
+  poll();
+  setInterval(poll, 15000);
+
+  function adminPost(body){
+    var pin = "";
+    try{ pin = sessionStorage.getItem("bracket-admin-pin") || ""; }catch(e){}
+    return fetch("/api/score", {
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-admin-pin":pin},
+      body:JSON.stringify(body)
+    }).then(function(r){ return r.json().catch(function(){ return {}; }); });
+  }
+  var saveBtn = document.getElementById("scoreSave");
+  var clearBtn = document.getElementById("scoreClear");
+  var urlInput = document.getElementById("scoreUrl");
+  if (saveBtn) saveBtn.addEventListener("click", function(){
+    var url = urlInput.value.trim();
+    if (!url) return;
+    adminPost({url:url}).then(function(d){
+      if (d && d.ok){ urlInput.value = ""; last = null; poll(); }
+      else if (d && d.error) alert(d.error);
+    });
+  });
+  if (clearBtn) clearBtn.addEventListener("click", function(){
+    adminPost({clear:true}).then(function(){ last = null; poll(); });
+  });
 })();
 </script>
 </body>
