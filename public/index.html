@@ -111,11 +111,6 @@
   .btn:hover{filter:brightness(1.12)}
   .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #4c2c10}
   .btn.primary{background:linear-gradient(180deg,var(--sponge2),var(--sponge));border-color:var(--brown);color:#4c2c10}
-  .sync{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:13.5px;font-weight:700;
-    background:rgba(4,31,61,.5);border:1px solid var(--line2);border-radius:999px;padding:7px 13px}
-  .sync .dot{width:9px;height:9px;border-radius:50%;background:#8aa5ba;flex:none}
-  .sync.on .dot{background:var(--green);box-shadow:0 0 9px rgba(62,207,110,.9)}
-  .sync.on{color:#b9f4cd}
   /* botões de admin (embaralhar/limpar) só aparecem depois do PIN */
   .admin-only{display:none !important}
   body.is-admin .admin-only{display:inline-block !important}
@@ -311,7 +306,6 @@
   <div class="toolbar">
     <button class="btn primary admin-only" id="shuffleBtn" type="button">Embaralhar times</button>
     <button class="btn admin-only" id="clearBtn" type="button">Limpar resultados</button>
-    <span class="sync" id="syncStatus" title="Sincronização"><span class="dot"></span><span id="syncText">local</span></span>
   </div>
   <div class="confirmbar" id="confirmBar" role="alert">
     <span id="confirmText"></span>
@@ -778,12 +772,7 @@
   var syncTimer = null;
   var pushing = false;
 
-  function setSyncStatus(on){
-    var el = document.getElementById("syncStatus");
-    if (!el) return;
-    el.classList.toggle("on", !!on);
-    document.getElementById("syncText").textContent = on ? "sincronizado" : "local";
-  }
+  function setSyncStatus(on){ /* indicador removido a pedido do organizador */ }
   function storedPin(){
     try{ return sessionStorage.getItem("bracket-admin-pin") || ""; }catch(e){ return ""; }
   }
