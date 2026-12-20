@@ -212,9 +212,9 @@ async function tiktokStream(user) {
   if (!res.ok) return { live: false, user };
   const data = await res.json().catch(() => null);
   const room = data?.data?.liveRoom;
-  if (!room || room.status !== 2) return { live: false, user, title: room?.title || null };
+  if (!room || room.status !== 2) return { live: false, user, title: room?.title || null, roomStatus: room?.status ?? null, hasStream: !!room?.streamData };
   const flv = extractFlv(room);
-  if (!flv) return { live: false, user, title: room.title || null };
+  if (!flv) return { live: false, user, title: room.title || null, roomStatus: room.status, hasStream: !!room.streamData, noFlv: true };
   return { live: true, user, title: room.title || null, flv };
 }
 
