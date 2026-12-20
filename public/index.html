@@ -32,32 +32,18 @@
   body{
     margin:0; color:var(--ink); min-height:100vh; position:relative; overflow-x:hidden;
     font-family:"Barlow",system-ui,sans-serif; font-size:16px; line-height:1.45;
-    background:
-      radial-gradient(1100px 500px at 50% -180px, rgba(140,220,255,.35), transparent 65%),
-      linear-gradient(180deg, var(--sea1) 0%, var(--sea2) 34%, var(--sea3) 68%, var(--deep) 100%);
+    background:var(--sea2);
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
-  /* raios de luz atravessando a água */
+  /* fundo oficial da Fenda do Biquíni: flores do céu + areia do desenho */
   body::before{
     content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-    background:
-      linear-gradient(105deg, transparent 8%, rgba(190,235,255,.10) 14%, transparent 22%),
-      linear-gradient(100deg, transparent 30%, rgba(190,235,255,.08) 37%, transparent 46%),
-      linear-gradient(108deg, transparent 58%, rgba(190,235,255,.09) 65%, transparent 74%),
-      linear-gradient(98deg, transparent 82%, rgba(190,235,255,.07) 88%, transparent 96%);
+    background:url("assets/fundo-fenda.webp") center bottom / cover no-repeat;
   }
-  /* areia do fundo do mar */
+  /* véu azul sutil pra leitura, sem esconder as flores nem a areia */
   body::after{
-    content:""; position:fixed; left:0; right:0; bottom:0; height:110px; pointer-events:none; z-index:0;
-    background:
-      radial-gradient(18px 8px at 12% 34%, rgba(122,74,33,.35), transparent 70%),
-      radial-gradient(26px 10px at 38% 52%, rgba(122,74,33,.28), transparent 70%),
-      radial-gradient(20px 9px at 66% 40%, rgba(122,74,33,.3), transparent 70%),
-      radial-gradient(30px 11px at 88% 56%, rgba(122,74,33,.25), transparent 70%),
-      linear-gradient(180deg, #f7e3ac 0%, var(--sand) 45%, #dfba72 100%);
-    border-radius:50% 50% 0 0 / 100% 100% 0 0;
-    transform:scaleX(1.6);
-    opacity:.9;
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:linear-gradient(180deg, rgba(3,38,74,.16) 0%, rgba(3,38,74,.30) 42%, rgba(3,38,74,.22) 72%, rgba(3,38,74,.05) 100%);
   }
   .decor{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
   .bubble{position:absolute; bottom:-40px; border-radius:50%;
@@ -71,7 +57,6 @@
     92%{opacity:.6}
     100%{transform:translateY(-108vh) translateX(-10px); opacity:0}
   }
-  .skyflower{position:absolute; opacity:.16}
   button,input,select{font:inherit}
   button{cursor:pointer}
   button:focus-visible,input:focus-visible{outline:3px solid var(--sponge); outline-offset:2px}
@@ -87,10 +72,10 @@
     text-shadow:
       0 3px 0 var(--brown), 0 6px 0 rgba(74,44,16,.85),
       0 10px 26px rgba(0,0,0,.45);
-    letter-spacing:.01em;
+    letter-spacing:.01em; overflow-wrap:break-word;
   }
   h1 .cs{color:#fff; text-shadow:0 3px 0 #b35c08, 0 6px 0 rgba(122,64,4,.9), 0 10px 26px rgba(0,0,0,.45)}
-  .subtitle{display:inline-flex; flex-wrap:wrap; justify-content:center; gap:6px 10px; margin-top:12px;
+  .subtitle{display:inline-flex; flex-wrap:wrap; justify-content:center; gap:6px 10px; margin-top:12px; max-width:100%;
     background:rgba(4,31,61,.55); border:2px solid rgba(255,217,59,.55); border-radius:999px;
     padding:7px 18px; font-family:"Barlow Condensed",sans-serif; font-weight:600;
     letter-spacing:.12em; text-transform:uppercase; font-size:clamp(14px,2.6vw,18px); color:#eaf7ff}
@@ -104,18 +89,20 @@
   .header-decor .c-squid{height:clamp(88px,13vw,140px)}
   .header-decor .c-gary{height:clamp(58px,9vw,92px); animation:bob 3.8s ease-in-out infinite alternate}
   @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
-  .corner-char{position:fixed; bottom:4px; left:8px; width:158px; height:auto; z-index:0;
-    pointer-events:none; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+  .corner-char{position:fixed; bottom:4px; left:8px; width:158px; height:auto; z-index:2;
+    cursor:pointer; -webkit-tap-highlight-color:transparent;
+    filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
   .champion .champ-decor{display:inline-flex; align-items:flex-end; gap:14px}
   .champion .champ-decor img{width:auto; filter:drop-shadow(0 6px 10px rgba(0,0,0,.4)); object-fit:contain}
   .champion .champ-decor .c-sponge{height:92px}
   .champion .champ-decor .c-patrick{height:82px}
-  @media (max-width:1240px){ .corner-char{display:none} }
+  @media (max-width:1240px){ .corner-char{width:112px} }
+  @media (max-width:640px){ .corner-char{width:88px; left:4px; bottom:2px} }
   @media (max-width:560px){ .header-decor .c-squid,.header-decor .c-pine{display:none} }
 
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:20px 0 16px}
   .btn{
-    min-height:44px;padding:9px 20px;border-radius:12px;border:2px solid var(--brown);
+    max-width:100%;white-space:normal;min-height:44px;padding:9px 20px;border-radius:12px;border:2px solid var(--brown);
     background:linear-gradient(180deg,#a06a33,#7a4a21);color:#fff7e6;
     font-family:"Fredoka",sans-serif;font-weight:600;font-size:16px;letter-spacing:.02em;
     box-shadow:0 4px 0 #4c2c10, 0 8px 18px rgba(0,0,0,.35);
@@ -132,14 +119,6 @@
   /* botões de admin (embaralhar/limpar) só aparecem depois do PIN */
   .admin-only{display:none !important}
   body.is-admin .admin-only{display:inline-block !important}
-  .btn.admin-toggle{
-    min-height:36px;padding:6px 14px;font-size:13.5px;border-radius:999px;
-    background:rgba(4,31,61,.55);border:1px solid var(--line2);color:var(--muted);
-    box-shadow:none;font-family:"Barlow Condensed",sans-serif;font-weight:600;
-    letter-spacing:.1em;text-transform:uppercase;opacity:.85;
-  }
-  .btn.admin-toggle:hover{opacity:1;color:#ffe9bd}
-  body.is-admin .btn.admin-toggle{color:#b9f4cd;border-color:rgba(62,207,110,.55)}
   /* visitante: bracket é só leitura visual */
   body:not(.is-admin) .slot .score{pointer-events:none}
   body:not(.is-admin) .slot .pick{cursor:default}
@@ -158,7 +137,7 @@
     position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:.25s;
     background:#0b2c4e;border:2px solid var(--sponge);color:var(--ink);
-    padding:11px 20px;border-radius:12px;font-weight:700;z-index:50;max-width:92vw;text-align:center;
+    padding:11px 20px;border-radius:12px;font-weight:700;z-index:50;max-width:min(92vw,560px);text-align:center;overflow-wrap:break-word;
     box-shadow:0 10px 28px rgba(0,0,0,.45);
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -185,7 +164,7 @@
   .wire-dot.done{fill:var(--orange)}
   .wire-dot.dropdone{fill:var(--blue)}
 
-  .col-head{position:absolute;width:280px;font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;
+  .col-head{position:absolute;width:272px;max-width:272px;font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;
     text-transform:uppercase;letter-spacing:.05em;font-size:19px;color:#d8efff;
     white-space:nowrap;text-shadow:0 2px 0 rgba(4,31,61,.65)}
   .col-head .bkt,.col-head .md{text-shadow:0 2px 0 rgba(4,31,61,.65)}
@@ -205,7 +184,7 @@
   .match.grand-final{border-color:var(--sponge);
     box-shadow:0 0 0 2px rgba(255,217,59,.65),0 14px 38px rgba(255,217,59,.28);
     background:linear-gradient(160deg,rgba(255,217,59,.16),rgba(245,154,35,.05) 60%),linear-gradient(180deg,var(--panel2),var(--panel))}
-  .match-head{position:relative;display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 14px;
+  .match-head{position:relative;display:flex;align-items:center;gap:6px;height:40px;padding:0 26px 0 12px;
     background:
       radial-gradient(9px 9px at 92% 22%, rgba(255,255,255,.75), rgba(255,255,255,.12) 62%, transparent 70%),
       radial-gradient(6px 6px at 86% 72%, rgba(255,255,255,.65), rgba(255,255,255,.10) 62%, transparent 70%),
@@ -217,30 +196,32 @@
     font-size:13px;color:#6e3f12}
   .match-head::after{content:"✿";position:absolute;right:7px;top:50%;transform:translateY(-54%) rotate(12deg);
     color:rgba(244,114,182,.75);font-size:15px;pointer-events:none;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-  .match-head .code{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:19px;
-    letter-spacing:.03em;white-space:nowrap;text-transform:uppercase;color:#7a3b12;
+  .match-head .code{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:16.5px;
+    letter-spacing:.01em;white-space:nowrap;text-transform:uppercase;color:#7a3b12;
+    flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
     text-shadow:0 1px 0 rgba(255,248,220,.9), 0 2px 3px rgba(122,74,33,.35)}
   .match.grand-final .match-head .code{color:#a11d21}
-  .match-head .fmt{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.06em;
+  .match-head .fmt{flex:none;font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.06em;
     font-size:13px;line-height:1;padding:4px 8px 3px;border-radius:999px;color:#fff8e6;
     background:linear-gradient(180deg,#57b6ff,#1d6fb8);border:1.5px solid #0e4a86;
     box-shadow:0 2px 0 rgba(14,74,134,.55), inset 0 1px 0 rgba(255,255,255,.55)}
   .match-head .fmt:not(.md1){background:linear-gradient(180deg,#ffb84d,#e5484d);
     border-color:#8f1d22;box-shadow:0 2px 0 rgba(143,29,34,.55), inset 0 1px 0 rgba(255,255,255,.55);
     color:#fff}
-  .match-head .status{margin-left:auto;margin-right:14px;font-size:11px;font-weight:800;letter-spacing:.06em;
+  .match-head .status{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;
     text-transform:uppercase;color:#8a5a2b;white-space:nowrap}
+  .match.done .status{display:none} /* "Fim" sai pra caber o desfazer sem cortar nada */
   .match.next .status{color:#b35c08}
   .match.done .status{color:#1d7a3a}
-  .match-head .undo{background:rgba(255,248,220,.65);border:1.5px solid rgba(122,74,33,.45);
-    border-radius:999px;color:#7a3b12;font-size:12px;font-weight:800;
-    padding:3px 9px;min-height:26px;white-space:nowrap}
+  .match-head .undo{flex:none;background:rgba(255,248,220,.65);border:1.5px solid rgba(122,74,33,.45);
+    border-radius:999px;color:#7a3b12;font-size:11.5px;font-weight:800;
+    padding:3px 8px;min-height:26px;white-space:nowrap}
   .match-head .undo:hover{background:#fff3d6;color:#a11d21}
 
   .slot{display:flex;align-items:stretch;height:76px}
   .slot + .slot{border-top:1px solid var(--line)}
   .slot .pick{
-    flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;
+    flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;overflow:hidden;
     background:none;border:0;color:var(--ink);padding:6px 8px;
   }
   .slot .pick:hover:not(:disabled){background:rgba(255,217,59,.09)}
@@ -254,8 +235,9 @@
   .avatar.placeholder{display:flex;align-items:center;justify-content:center;
     font-family:"Fredoka",sans-serif;font-weight:700;font-size:16px;color:#4c2c10;
     background:linear-gradient(180deg,var(--sponge2),var(--sponge))}
-  .pname{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .slot.empty .pname{color:var(--faint);font-weight:600;font-style:italic}
+  .pname{flex:1 1 auto;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot.empty .pname{color:var(--faint);font-weight:600;font-style:italic;font-size:14.5px;
+    white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;padding-right:4px}
   .slot.winner{background:linear-gradient(90deg,rgba(62,207,110,.20),rgba(245,154,35,.14))}
   .slot.winner .pname{color:#d8ffe2}
   .slot.winner .avatar{border-color:var(--green);box-shadow:0 0 0 1px rgba(62,207,110,.6)}
@@ -280,11 +262,11 @@
       linear-gradient(180deg,var(--panel2),var(--panel));
     box-shadow:0 18px 44px rgba(0,0,0,.45)}
   .champion.show{display:block}
-  .champion .lbl{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;letter-spacing:.12em;text-transform:uppercase;
+  .champion .lbl{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;letter-spacing:.08em;text-transform:uppercase;overflow-wrap:break-word;
     color:var(--sponge);font-weight:700;font-size:17px}
   .champion .trophy{font-size:44px;line-height:1.1}
   .champion .duo{display:flex;justify-content:center;gap:clamp(14px,5vw,44px);flex-wrap:wrap;margin-top:10px}
-  .champion .champ-player{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:280px}
+  .champion .champ-player{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(280px,82vw);min-width:0}
   .champion .champ-player img,.champion .champ-player .avatar.placeholder{
     width:92px;height:92px;border-radius:22px;border:3px solid var(--sponge);object-fit:cover;
     box-shadow:0 10px 26px rgba(0,0,0,.45);background:#123f68}
@@ -308,7 +290,7 @@
 
 <div class="decor" aria-hidden="true" id="decor"></div>
 
-<div aria-hidden="true"><img class="corner-char" src="assets/sr-siriguejo.png" alt="" /></div>
+<img class="corner-char" id="krabsBtn" src="assets/sr-siriguejo.png" alt="Sr. Siriguejo" role="button" tabindex="0" />
 
 <div class="wrap">
 
@@ -329,7 +311,6 @@
   <div class="toolbar">
     <button class="btn primary admin-only" id="shuffleBtn" type="button">Embaralhar times</button>
     <button class="btn admin-only" id="clearBtn" type="button">Limpar resultados</button>
-    <button class="btn admin-toggle" id="adminBtn" type="button" title="Área do organizador">🔒 Admin</button>
     <span class="sync" id="syncStatus" title="Sincronização"><span class="dot"></span><span id="syncText">local</span></span>
   </div>
   <div class="confirmbar" id="confirmBar" role="alert">
@@ -811,8 +792,6 @@
   function setAdmin(on){
     isAdmin = !!on;
     document.body.classList.toggle("is-admin", isAdmin);
-    var btn = document.getElementById("adminBtn");
-    if (btn) btn.textContent = isAdmin ? "Admin ✓ · sair" : "🔒 Admin";
   }
   function checkPin(pin){
     return fetch(SYNC_URL, {
@@ -831,7 +810,7 @@
     toast("Só o organizador pode editar o bracket.");
     return false;
   }
-  document.getElementById("adminBtn").addEventListener("click", function(){
+  function krabsAction(){
     if (isAdmin){
       try{ sessionStorage.removeItem("bracket-admin-pin"); }catch(e){}
       setAdmin(false);
@@ -853,6 +832,11 @@
         toast("PIN incorreto.");
       }
     });
+  }
+  var krabs = document.getElementById("krabsBtn");
+  krabs.addEventListener("click", krabsAction);
+  krabs.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " "){ e.preventDefault(); krabsAction(); }
   });
   function validState(s){
     return !!(s && Array.isArray(s.teams) && s.teams.length === 7 &&
@@ -930,7 +914,7 @@
   setInterval(function(){ pullRemote(false); }, 3000);
 })();
 
-/* ---------- decoração: bolhas + flores do céu (cartoon, SVG/CSS próprios) ---------- */
+/* ---------- decoração: bolhas subindo (flores e areia vêm do fundo oficial) ---------- */
 (function(){
   var decor = document.getElementById("decor");
   if (!decor) return;
@@ -944,21 +928,6 @@
     html += '<span class="bubble" style="left:' + b[0] + '%;width:' + b[1] + 'px;height:' + b[1] +
             'px;animation-duration:' + b[2] + 's;animation-delay:-' + (b[0] % 13) + 's"></span>';
   });
-  function flower(x, y, size, color){
-    var petals = "";
-    for (var i = 0; i < 5; i++){
-      var a = (i * 72 - 90) * Math.PI / 180;
-      petals += '<circle cx="' + (50 + 26 * Math.cos(a)).toFixed(1) + '" cy="' +
-                (50 + 26 * Math.sin(a)).toFixed(1) + '" r="21"/>';
-    }
-    return '<svg class="skyflower" style="left:' + x + '%;top:' + y + 'px" width="' + size +
-           '" height="' + size + '" viewBox="0 0 100 100" fill="none" stroke="' + color +
-           '" stroke-width="7">' + petals + '</svg>';
-  }
-  html += flower(2, 90, 120, "#ffb3d9");
-  html += flower(88, 60, 150, "#a8e6a1");
-  html += flower(76, 420, 100, "#ffe28a");
-  html += flower(6, 520, 90, "#9fd8ff");
   decor.innerHTML = html;
 })();
 </script>
