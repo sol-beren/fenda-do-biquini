@@ -198,20 +198,42 @@ function extractFlv(liveRoom) {
   return pick(liveRoom.streamData || {}) || pick(liveRoom.hevcStreamData || {});
 }
 
-async function tiktokStream(user) {
+async function tiktokRoom(user, sourceType) {
   const api =
-    "https://www.tiktok.com/api-live/user/room/?aid=1988&sourceType=54&uniqueId=" +
+    `https://www.tiktok.com/api-live/user/room/?aid=1988&sourceType=${sourceType}&uniqueId=` +
     encodeURIComponent(user);
+  const webid = String(Math.floor(1e18 + Math.random() * 9e18));
   const res = await fetch(api, {
     headers: {
       "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "application/json, text/plain, */*",
+      "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
       Referer: `https://www.tiktok.com/@${user}/live`,
+      "sec-ch-ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": '"Windows"',
+      "sec-fetch-dest": "empty",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-site": "same-origin",
+      Cookie: `tt_webid=${webid}; tt_webid_v2=${webid}`,
     },
   });
-  if (!res.ok) return { live: false, user };
+  if (!res.ok) return null;
   const data = await res.json().catch(() => null);
-  const room = data?.data?.liveRoom;
+  return data?.data?.liveRoom || null;
+}
+
+async function tiktokStream(user) {
+  // 1ª tentativa normal; se voltar sem streamData (bloqueio de IP datacenter),
+  // retry curto com outro sourceType antes de desistir pro fallback do front.
+  let room = await tiktokRoom(user, 54).catch(() => null);
+  if (!room || !extractFlv(room)) {
+    await sleep(400);
+    const retry = await tiktokRoom(user, 52).catch(() => null);
+    if (retry && extractFlv(retry)) room = retry;
+    else if (!room) room = retry;
+  }
   if (!room || (room.status !== 2 && room.status !== 4)) return { live: false, user, title: room?.title || null, roomStatus: room?.status ?? null, hasStream: !!room?.streamData };
   const flv = extractFlv(room);
   if (!flv) return { live: false, user, title: room.title || null, roomStatus: room.status, hasStream: !!room.streamData, noFlv: true };

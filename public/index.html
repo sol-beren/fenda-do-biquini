@@ -1425,6 +1425,8 @@
   var audioState = { muted: true, volume: 1 }; /* preferência do usuário, sobrevive a recriações */
   var audioGuardUntil = 0; /* ignora volumechange programático logo após montar */
   var reconnects = 0, lastReconnect = 0;
+  var directCache = null; /* {user, info, ts} resultado positivo do fallback direto */
+  var directLastTry = 0;
   try { dismissedId = sessionStorage.getItem("live-mini-dismissed") || null; } catch(e){}
 
   function youtubeId(raw){
@@ -1637,17 +1639,73 @@
     errEl.classList.toggle("show", !!msg);
   }
 
+  /* Fallback: servidor (IP datacenter) às vezes é bloqueado pela api-live e
+     volta sem streamData; tenta direto do navegador do visitante. */
+  function extractFlvClient(room){
+    function pick(sd){
+      try {
+        var inner = JSON.parse(sd.pull_data.stream_data);
+        var data = inner.data || {};
+        return (data.hd && data.hd.main && data.hd.main.flv) ||
+               (data.origin && data.origin.main && data.origin.main.flv) ||
+               (data.sd && data.sd.main && data.sd.main.flv) || null;
+      } catch(e){ return null; }
+    }
+    if (!room) return null;
+    return pick(room.streamData || {}) || pick(room.hevcStreamData || {});
+  }
+  function fetchStreamDirect(force){
+    var user = tiktokUser(currentUrl);
+    if (!user || user === "(link curto)") return Promise.resolve(null);
+    var now = Date.now();
+    if (!force && directCache && directCache.user === user && now - directCache.ts < 60000)
+      return Promise.resolve(directCache.info);
+    if (!force && now - directLastTry < 60000) return Promise.resolve(null);
+    directLastTry = now;
+    var api = "https://www.tiktok.com/api-live/user/room/?aid=1988&sourceType=54&uniqueId=" +
+      encodeURIComponent(user);
+    return fetch(api, { credentials: "omit", cache: "no-store" }).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(data){
+      var room = data && data.data && data.data.liveRoom;
+      if (!room || (room.status !== 2 && room.status !== 4)) return null;
+      var flv = extractFlvClient(room);
+      if (!flv) return null;
+      var info = { live: true, user: user, title: room.title || null, flv: flv };
+      directCache = { user: user, info: info, ts: Date.now() };
+      return info;
+    }).catch(function(){ return null; }); /* CORS/bloqueio: mantém fallback */
+  }
+
+  function applyStream(data, force){
+    var prevKey = streamKey(streamInfo);
+    /* não derruba um player que já está tocando por um retorno transitório */
+    if ((!data || !data.live) && streamInfo && streamInfo.live && !force){
+      fab.classList.toggle("on", streamReady());
+      syncMini();
+      return;
+    }
+    streamInfo = data || null; /* URL fresca guardada pra uma eventual reconexão */
+    if (force || streamKey(streamInfo) !== prevKey) render();
+    else { fab.classList.toggle("on", streamReady()); syncMini(); }
+  }
+
   function fetchStream(force){
     if (!isTikTok()){ streamInfo = null; return Promise.resolve(); }
     return fetch("/api/live?stream=1", {cache:"no-store"}).then(function(r){
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function(data){
-      var prevKey = streamKey(streamInfo);
-      streamInfo = data || null; /* URL fresca guardada pra uma eventual reconexão */
-      if (force || streamKey(streamInfo) !== prevKey) render();
-      else { fab.classList.toggle("on", streamReady()); syncMini(); }
-    }).catch(function(){ /* mantém */ });
+      if (data && data.live && data.flv){ applyStream(data, force); return null; }
+      return fetchStreamDirect(force).then(function(direct){
+        applyStream(direct || data, force);
+      });
+    }).catch(function(){
+      return fetchStreamDirect(force).then(function(direct){
+        if (direct) applyStream(direct, force);
+      });
+    });
   }
 
   function fetchLive(){
@@ -1659,6 +1717,7 @@
       if (next !== currentUrl){
         currentUrl = next;
         streamInfo = null;
+        directCache = null; directLastTry = 0;
         if (document.activeElement !== urlEl) urlEl.value = currentUrl || "";
         render();
       }
@@ -1715,6 +1774,7 @@
       }
       currentUrl = res.data.url || null;
       streamInfo = null;
+      directCache = null; directLastTry = 0;
       urlEl.value = currentUrl || "";
       render();
       fetchStream();
