@@ -335,6 +335,18 @@
   .live-fab .dot{width:11px;height:11px;border-radius:50%;background:#8aa5ba;flex:none}
   .live-fab.on .dot{background:#e5484d;animation:livepulse 1.4s ease-in-out infinite}
   @keyframes livepulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.65)}50%{box-shadow:0 0 0 8px rgba(229,72,77,0)}}
+  .live-mini{position:fixed;right:16px;bottom:144px;z-index:39;width:320px;max-width:calc(100vw - 24px);
+    background:linear-gradient(180deg,rgba(11,44,78,.98),rgba(6,49,94,.98));
+    border:3px solid var(--sponge);border-radius:16px;overflow:hidden;
+    box-shadow:0 14px 36px rgba(0,0,0,.55)}
+  .live-mini[hidden]{display:none}
+  .live-mini-head{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 12px;
+    background:linear-gradient(180deg,#f7d774,#eebd45);color:#5b3a12}
+  .live-mini-head .t{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:15px;flex:1;letter-spacing:.04em}
+  .live-mini-btn{border:none;background:rgba(91,58,18,.15);color:#5b3a12;width:28px;height:28px;
+    border-radius:50%;font-size:14px;font-weight:800;cursor:pointer;flex:none;line-height:1}
+  .live-mini-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+  .live-mini-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .live-overlay{position:fixed;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
     background:rgba(2,20,40,.72);padding:14px}
   .live-overlay.open{display:flex}
@@ -366,6 +378,7 @@
   .live-err.show{display:block}
   @media (max-width:640px){
     .live-fab{right:12px;bottom:82px;height:44px;padding:0 15px;font-size:15px}
+    .live-mini{right:12px;bottom:138px;width:200px}
     .live-overlay{padding:8px}
     .live-body{padding:10px}
   }
@@ -436,6 +449,10 @@
 </section>
 
 
+<div class="live-mini" id="liveMini" hidden>
+  <div class="live-mini-head"><span class="t">🔴 AO VIVO</span><button class="live-mini-btn" id="liveMiniExpand" type="button" aria-label="Expandir live">⛶</button><button class="live-mini-btn" id="liveMiniClose" type="button" aria-label="Fechar mini-player">✕</button></div>
+  <div class="live-mini-frame" id="liveMiniFrame"></div>
+</div>
 <button class="live-fab" id="liveFab" type="button" aria-label="Assistir à live"><span class="dot"></span>Live</button>
 <div class="live-overlay" id="liveOverlay" role="dialog" aria-modal="true" aria-label="Live do campeonato">
   <section class="live-panel">
@@ -1212,11 +1229,18 @@
   var saveBtn = document.getElementById("liveSave");
   var removeBtn = document.getElementById("liveRemove");
   var errEl = document.getElementById("liveErr");
+  var mini = document.getElementById("liveMini");
+  var miniFrame = document.getElementById("liveMiniFrame");
+  var miniExpand = document.getElementById("liveMiniExpand");
+  var miniClose = document.getElementById("liveMiniClose");
   if (!fab || !overlay) return;
 
   var currentUrl = null;
   var open = false;
   var saving = false;
+  var miniId = null; /* id do vídeo carregado no mini-player */
+  var dismissedId = null;
+  try { dismissedId = sessionStorage.getItem("live-mini-dismissed") || null; } catch(e){}
 
   function youtubeId(raw){
     if (!raw || typeof raw !== "string") return null;
@@ -1240,9 +1264,33 @@
     return null;
   }
 
+  function syncMini(){
+    if (!mini || !miniFrame) return;
+    var id = youtubeId(currentUrl);
+    var show = !!id && !open && id !== dismissedId;
+    if (!show){
+      mini.hidden = true;
+      if (miniId){ miniFrame.textContent = ""; miniId = null; }
+      return;
+    }
+    mini.hidden = false;
+    if (miniId !== id){
+      miniFrame.textContent = "";
+      var iframe = document.createElement("iframe");
+      iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&rel=0";
+      iframe.title = "Live do campeonato no YouTube (mini-player)";
+      iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+      iframe.setAttribute("allowfullscreen", "");
+      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      miniFrame.appendChild(iframe);
+      miniId = id;
+    }
+  }
+
   function render(){
     var id = youtubeId(currentUrl);
     fab.classList.toggle("on", !!id);
+    syncMini();
     if (!open) return;
     content.textContent = "";
     if (!id){
@@ -1286,7 +1334,7 @@
   function openPanel(){
     open = true;
     overlay.classList.add("open");
-    render();
+    render(); /* syncMini esconde e desliga o mini pra não tocar dois áudios */
     fetchLive();
   }
   function closePanel(){
@@ -1294,9 +1342,16 @@
     overlay.classList.remove("open");
     content.textContent = ""; /* para o player */
     showErr("");
+    syncMini(); /* mini volta se a live continuar on e não foi dispensado */
   }
 
   fab.addEventListener("click", openPanel);
+  if (miniExpand) miniExpand.addEventListener("click", openPanel);
+  if (miniClose) miniClose.addEventListener("click", function(){
+    dismissedId = youtubeId(currentUrl);
+    try { sessionStorage.setItem("live-mini-dismissed", dismissedId || ""); } catch(e){}
+    syncMini();
+  });
   closeBtn.addEventListener("click", closePanel);
   overlay.addEventListener("click", function(e){ if (e.target === overlay) closePanel(); });
   document.addEventListener("keydown", function(e){
