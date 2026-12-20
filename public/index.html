@@ -306,6 +306,9 @@
   .chat-msg{font-size:15px;line-height:1.35;overflow-wrap:break-word}
   .chat-msg .who{font-weight:800}
   .chat-msg .when{color:var(--muted);font-size:11.5px;font-weight:600;margin-left:6px}
+  .chat-src{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;
+    background:linear-gradient(90deg,#25f4ee,#fe2c55);color:#111;font-size:10.5px;
+    font-weight:800;letter-spacing:.02em;vertical-align:1px}
   .chat-msg .txt{color:var(--ink)}
   .chat-del{display:none;border:none;background:none;color:#ff8a8e;font-size:13px;cursor:pointer;
     padding:0 2px;margin-left:4px;vertical-align:middle}
@@ -1124,20 +1127,36 @@
     }
     var html = "";
     messages.forEach(function(m){
+      var tt = m.source === "tiktok";
       html += '<div class="chat-msg"><span class="who" style="color:' + nickColor(m.nick) + '">' +
-        esc(m.nick) + '</span><span class="when">' + hhmm(m.ts) + '</span>' +
-        '<button type="button" class="chat-del" data-del="' + esc(m.id) + '" title="Apagar mensagem" aria-label="Apagar mensagem">🗑</button>' +
+        esc(m.nick) + '</span>' +
+        (tt ? '<span class="chat-src">🎵 TikTok</span>' : '') +
+        '<span class="when">' + hhmm(m.ts) + '</span>' +
+        (tt ? '' : '<button type="button" class="chat-del" data-del="' + esc(m.id) + '" title="Apagar mensagem" aria-label="Apagar mensagem">🗑</button>') +
         '<br><span class="txt">' + esc(m.text) + '</span></div>';
     });
     msgsEl.innerHTML = html;
     if (stick) msgsEl.scrollTop = msgsEl.scrollHeight;
   }
-  function poll(){
-    fetch("/api/chat", {cache:"no-store"}).then(function(r){
+  var siteMsgs = [];
+  var ttMsgs = [];
+  function fetchMsgs(url){
+    return fetch(url, {cache:"no-store"}).then(function(r){
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
-    }).then(function(data){
-      var messages = (data && data.messages) || [];
+    }).then(function(data){ return (data && data.messages) || []; });
+  }
+  function poll(){
+    var pSite = fetchMsgs("/api/chat").then(function(m){ siteMsgs = m; return true; },
+      function(){ return false; });
+    var pTt = fetchMsgs("/api/tiktok-chat").then(function(m){
+        ttMsgs = m.map(function(x){ x.source = "tiktok"; return x; }); return true;
+      }, function(){ return false; });
+    Promise.all([pSite, pTt]).then(function(ok){
+      if (!ok[0] && !ok[1]) return; /* offline: mantém o que tem */
+      var messages = siteMsgs.concat(ttMsgs).sort(function(a, b){
+        return (a.ts || 0) - (b.ts || 0);
+      }).slice(-120);
       var fresh = 0;
       messages.forEach(function(m){
         if (!seenIds[m.id]){ seenIds[m.id] = 1; if (!firstLoad) fresh++; }
@@ -1149,7 +1168,7 @@
       }
       render(messages);
       firstLoad = false;
-    }).catch(function(){ /* offline: mantém o que tem */ });
+    });
   }
   function setOpen(v){
     open = v;
