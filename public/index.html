@@ -559,9 +559,9 @@
         </aside>
       </div>
       <form class="live-admin" id="liveForm">
-        <label for="liveUrl">Link da live no YouTube ou TikTok (só o organizador vê isto)</label>
+        <label for="liveUrl">Link da live no YouTube, TikTok ou FLV direto (só o organizador vê isto)</label>
         <div class="live-row">
-          <input id="liveUrl" type="url" maxlength="300" placeholder="YouTube ou TikTok: https://www.tiktok.com/@usuario/live" autocomplete="off" />
+          <input id="liveUrl" type="url" maxlength="600" placeholder="YouTube, TikTok ou FLV: https://www.tiktok.com/@usuario/live" autocomplete="off" />
           <button class="live-save" id="liveSave" type="submit">Salvar</button>
           <button class="live-remove" id="liveRemove" type="button">Remover</button>
         </div>
@@ -1467,14 +1467,29 @@
     return null;
   }
 
+  /* FLV direto do CDN do TikTok: toca pelo mesmo fluxo mpegts */
+  function isFlvUrl(raw){
+    if (!raw || typeof raw !== "string") return false;
+    var u;
+    try { u = new URL(raw.trim()); } catch(e){ return false; }
+    if (u.protocol !== "https:") return false;
+    var host = u.hostname.toLowerCase();
+    if (host.slice(-17) !== ".tiktokcdn-us.com" && host.slice(-14) !== ".tiktokcdn.com") return false;
+    return u.pathname.toLowerCase().slice(-4) === ".flv";
+  }
+  function flvPath(raw){
+    try { return new URL(raw).pathname; } catch(e){ return String(raw || "").split("?")[0]; }
+  }
+
   function liveKey(){
     var yt = youtubeId(currentUrl);
     if (yt) return "yt:" + yt;
+    if (isFlvUrl(currentUrl)) return "flv:" + flvPath(currentUrl);
     var tt = tiktokUser(currentUrl);
     if (tt) return "tt:" + tt;
     return null;
   }
-  function isTikTok(){ return !!tiktokUser(currentUrl); }
+  function isTikTok(){ return !!tiktokUser(currentUrl) || isFlvUrl(currentUrl); }
   function streamReady(){ return isTikTok() && streamInfo && streamInfo.live && streamInfo.flv; }
   /* identidade estável do stream: usuário + caminho do FLV, sem a query
      (sign/expire mudam a cada polling e NÃO podem recriar o player) */
@@ -1513,7 +1528,9 @@
     var p = document.createElement("div");
     p.textContent = "Não deu pra tocar aqui 😢";
     var a = document.createElement("a");
-    a.href = currentUrl;
+    a.href = isFlvUrl(currentUrl)
+      ? "https://www.tiktok.com/@" + ((streamInfo && streamInfo.user) || "laam_official") + "/live"
+      : currentUrl;
     a.target = "_blank";
     a.rel = "noopener";
     a.className = "live-fallback-btn";
@@ -1716,7 +1733,9 @@
       var next = (data && typeof data.url === "string" && data.url) ? data.url : null;
       if (next !== currentUrl){
         currentUrl = next;
-        streamInfo = null;
+        streamInfo = isFlvUrl(next)
+          ? { live: true, flv: next, user: "laam_official", title: null }
+          : null;
         directCache = null; directLastTry = 0;
         if (document.activeElement !== urlEl) urlEl.value = currentUrl || "";
         render();
@@ -1773,7 +1792,9 @@
         return;
       }
       currentUrl = res.data.url || null;
-      streamInfo = null;
+      streamInfo = isFlvUrl(currentUrl)
+        ? { live: true, flv: currentUrl, user: "laam_official", title: null }
+        : null;
       directCache = null; directLastTry = 0;
       urlEl.value = currentUrl || "";
       render();
@@ -1790,8 +1811,8 @@
   form.addEventListener("submit", function(e){
     e.preventDefault();
     var url = urlEl.value.trim();
-    if (!youtubeId(url) && !tiktokUser(url)){
-      showErr("Cole um link válido do YouTube ou do TikTok.");
+    if (!youtubeId(url) && !tiktokUser(url) && !isFlvUrl(url)){
+      showErr("Cole um link válido do YouTube, do TikTok ou o FLV direto do CDN.");
       return;
     }
     save(url);

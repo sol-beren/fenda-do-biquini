@@ -171,8 +171,23 @@ async function resolveTikTokShort(shortUrl) {
   return null;
 }
 
+// FLV direto do CDN do TikTok (contorna bloqueio da api-live no servidor):
+// https://*.tiktokcdn-us.com/.../stream-....flv?expire=...&sign=...
+function flvUrl(raw) {
+  if (typeof raw !== "string") return null;
+  let u;
+  try { u = new URL(raw.trim()); } catch (e) { return null; }
+  if (u.protocol !== "https:") return null;
+  const host = u.hostname.toLowerCase();
+  if (!host.endsWith(".tiktokcdn-us.com") && !host.endsWith(".tiktokcdn.com")) return null;
+  if (!u.pathname.toLowerCase().endsWith(".flv")) return null;
+  return u.href;
+}
+
 // Retorna URL canônica pra salvar, ou null se inválida.
 async function canonicalLiveUrl(raw) {
+  const flv = flvUrl(raw);
+  if (flv) return flv;
   if (youtubeId(raw)) return raw.trim();
   const t = tiktokUser(raw);
   if (!t) return null;
@@ -259,6 +274,9 @@ module.exports = async (req, res) => {
       }
       const url = (await redisCommand(cfg, ["GET", KEY])) || null;
       if (!wantStream) return send(res, 200, { configured: true, url });
+      if (url && flvUrl(url)) {
+        return sendCached(res, 200, { live: true, flv: url, user: "laam_official", title: null, url });
+      }
       const t = url ? tiktokUser(url) : null;
       if (!t || !t.user) return sendCached(res, 200, { live: false, url });
       const info = await tiktokStream(t.user).catch(() => ({ live: false, user: t.user }));
@@ -284,7 +302,7 @@ module.exports = async (req, res) => {
       const canonical = await canonicalLiveUrl(url);
       if (!canonical) {
         return send(res, 400, {
-          error: "URL inválida — cole o link da live do YouTube ou do TikTok.",
+          error: "URL inválida — cole o link da live do YouTube, do TikTok ou o FLV direto do CDN.",
         });
       }
       await redisCommand(cfg, ["SET", KEY, canonical]);
