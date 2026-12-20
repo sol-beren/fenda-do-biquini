@@ -1332,6 +1332,9 @@
   var miniId = null;
   var dismissedId = null;
   var players = []; /* mpegts players ativos pra destruir */
+  var audioState = { muted: true, volume: 1 }; /* preferência do usuário, sobrevive a recriações */
+  var audioGuardUntil = 0; /* ignora volumechange programático logo após montar */
+  var reconnects = 0, lastReconnect = 0;
   try { dismissedId = sessionStorage.getItem("live-mini-dismissed") || null; } catch(e){}
 
   function youtubeId(raw){
@@ -1381,6 +1384,14 @@
   }
   function isTikTok(){ return !!tiktokUser(currentUrl); }
   function streamReady(){ return isTikTok() && streamInfo && streamInfo.live && streamInfo.flv; }
+  /* identidade estável do stream: usuário + caminho do FLV, sem a query
+     (sign/expire mudam a cada polling e NÃO podem recriar o player) */
+  function streamKey(info){
+    if (!info || !info.live || !info.flv) return null;
+    var path = info.flv;
+    try { path = new URL(info.flv).pathname; } catch(e){ path = String(info.flv).split("?")[0]; }
+    return (info.user || tiktokUser(currentUrl) || "") + "|" + path;
+  }
 
   function destroyPlayers(){
     players.forEach(function(p){
@@ -1423,11 +1434,19 @@
   function mountTikTok(container){
     var video = document.createElement("video");
     video.className = "live-video";
-    video.muted = true;
+    audioGuardUntil = Date.now() + 600;
+    video.volume = audioState.volume;
+    video.muted = audioState.muted;
     video.autoplay = true;
     video.controls = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
+    video.addEventListener("volumechange", function(){
+      if (Date.now() < audioGuardUntil) return; /* mudança programática */
+      audioState.muted = video.muted;
+      audioState.volume = video.volume;
+    });
+    video.addEventListener("playing", function(){ reconnects = 0; });
     container.appendChild(video);
     var flv = streamInfo.flv;
     loadMpegts().then(function(mpegts){
@@ -1438,11 +1457,32 @@
         { enableStashBuffer: false, liveBufferLatencyChasing: true }
       );
       players.push(player);
-      player.on(mpegts.Events.ERROR, function(){ fallbackTikTok(container); });
+      player.on(mpegts.Events.ERROR, function(){
+        /* erro fatal: reconecta com URL fresca do polling (áudio preservado);
+           só cai pro fallback se insistir falhando */
+        var now = Date.now();
+        if (reconnects >= 3 || now - lastReconnect < 4000){
+          if (video.isConnected) fallbackTikTok(container);
+          return;
+        }
+        reconnects++; lastReconnect = now;
+        setTimeout(function(){
+          destroyPlayers();
+          if (open){ content.textContent = ""; }
+          miniId = null;
+          fetchStream(true);
+        }, 1500);
+      });
       player.attachMediaElement(video);
       player.load();
       var pr = video.play();
-      if (pr && pr.catch) pr.catch(function(){});
+      if (pr && pr.catch) pr.catch(function(){
+        /* autoplay com som bloqueado: toca mudo sem apagar a preferência */
+        audioGuardUntil = Date.now() + 600;
+        video.muted = true;
+        var pr2 = video.play();
+        if (pr2 && pr2.catch) pr2.catch(function(){});
+      });
     }).catch(function(){ if (video.isConnected) fallbackTikTok(container); });
   }
 
@@ -1507,15 +1547,15 @@
     errEl.classList.toggle("show", !!msg);
   }
 
-  function fetchStream(){
+  function fetchStream(force){
     if (!isTikTok()){ streamInfo = null; return Promise.resolve(); }
     return fetch("/api/live?stream=1", {cache:"no-store"}).then(function(r){
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function(data){
-      var prev = streamInfo && streamInfo.flv;
-      streamInfo = data || null;
-      if ((streamInfo && streamInfo.flv) !== prev) render();
+      var prevKey = streamKey(streamInfo);
+      streamInfo = data || null; /* URL fresca guardada pra uma eventual reconexão */
+      if (force || streamKey(streamInfo) !== prevKey) render();
       else { fab.classList.toggle("on", streamReady()); syncMini(); }
     }).catch(function(){ /* mantém */ });
   }
