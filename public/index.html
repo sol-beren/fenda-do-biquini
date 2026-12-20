@@ -63,6 +63,8 @@
   button:focus-visible,input:focus-visible{outline:3px solid var(--sponge); outline-offset:2px}
   .wrap{position:relative; z-index:1; max-width:1680px; margin:0 auto; padding:26px 16px 130px; pointer-events:none}
   .wrap > *{pointer-events:auto}
+  .bracket-scroll,.champion{opacity:0; transition:opacity .25s ease}
+  body.ready .bracket-scroll,body.ready .champion{opacity:1}
 
   header{text-align:center; position:relative; padding:6px 8px 0}
   .kicker{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif; letter-spacing:.14em;
@@ -902,7 +904,11 @@
       }
     });
   }
-  pullRemote(true);
+  var revealTimer = setTimeout(function(){ document.body.classList.add("ready"); }, 3000);
+  pullRemote(true).then(function(){
+    clearTimeout(revealTimer);
+    document.body.classList.add("ready");
+  });
   setInterval(function(){ pullRemote(false); }, 3000);
 })();
 
