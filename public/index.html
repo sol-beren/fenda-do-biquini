@@ -105,50 +105,6 @@
   @media (max-width:640px){ .corner-char{width:88px; left:4px; bottom:2px} }
   @media (max-width:560px){ .header-decor .c-squid,.header-decor .c-pine{display:none} }
 
-  /* ---------- placar ao vivo (Cybershoke) ---------- */
-  .scorebar{display:none; margin:18px auto 4px; max-width:920px; text-align:center}
-  .scorebar.show{display:block}
-  .scorebar a{
-    display:inline-flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:center;
-    padding:11px 22px; border-radius:999px; text-decoration:none; color:var(--ink);
-    background:linear-gradient(180deg,rgba(11,44,78,.92),rgba(7,30,56,.92));
-    border:2px solid var(--sponge); box-shadow:0 8px 22px rgba(0,0,0,.4);
-    font-family:"Fredoka",sans-serif; font-size:17px; font-weight:600; max-width:100%;
-  }
-  .scorebar a:hover{filter:brightness(1.15)}
-  .scorebar .live-dot{color:#ff5252; font-weight:700; letter-spacing:.06em}
-  .scorebar .live-dot::before{content:"\25CF "; animation:scorePulse 1.2s infinite}
-  @keyframes scorePulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .scorebar .map{color:var(--sponge)}
-  .scorebar .nums{font-size:22px; font-weight:700; color:#fff}
-  .score-admin{display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:10px}
-  body.is-admin .score-admin{display:flex}
-  .score-admin input{
-    min-height:40px; width:min(420px,86vw); padding:8px 14px; border-radius:12px;
-    border:2px solid var(--brown); background:rgba(7,30,56,.9); color:var(--ink);
-    font-family:"Fredoka",sans-serif; font-size:15px;
-  }
-  .score-admin .btn{min-height:40px; padding:6px 16px; font-size:15px}
-  body.is-admin .scorebar{display:block}
-  .scorebar:not(.show) a{display:none}
-  .score-manual{display:none; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:8px}
-  body.is-admin .score-manual{display:flex}
-  .score-manual input{
-    min-height:40px; padding:8px 12px; border-radius:12px;
-    border:2px solid var(--brown); background:rgba(7,30,56,.9); color:var(--ink);
-    font-family:"Fredoka",sans-serif; font-size:15px;
-  }
-  .score-manual #manualLabel{width:min(360px,86vw)}
-  .score-manual #manualMap{width:130px}
-  .score-manual .counter{display:inline-flex; align-items:center; gap:6px;
-    font-family:"Fredoka",sans-serif; font-weight:700; color:#fff; font-size:18px}
-  .score-manual .counter button{
-    width:40px; height:40px; border-radius:12px; border:2px solid var(--brown);
-    background:linear-gradient(180deg,#a06a33,#7a4a21); color:#fff7e6;
-    font-size:20px; font-weight:700; cursor:pointer;
-  }
-  .score-manual .counter button:active{transform:translateY(2px)}
-  .score-manual .btn{min-height:40px; padding:6px 16px; font-size:15px}
 
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:20px 0 16px}
   .btn{
@@ -423,16 +379,6 @@
   .live-body{padding:12px}
   .live-layout{display:flex;gap:12px;align-items:stretch;height:var(--live-row-h)}
   .live-main{flex:1;min-width:0;min-height:0;display:flex;position:relative}
-  .score-overlay{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
-    display:none;max-width:calc(100% - 16px);padding:7px 18px;border-radius:999px;text-align:center;
-    background:rgba(4,24,46,.82);border:2px solid var(--sponge);box-shadow:0 6px 18px rgba(0,0,0,.5);
-    color:var(--ink);font-family:"Fredoka",sans-serif;font-size:16px;font-weight:600;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .score-overlay.show{display:block}
-  .score-overlay .nums{font-size:20px;font-weight:700;color:#fff}
-  .score-overlay .map{color:var(--sponge)}
-  .score-mini{top:46px;font-size:13px;padding:4px 12px}
-  .score-mini .nums{font-size:15px}
   .live-main > #liveContent{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
   .live-chat{width:340px;flex:none;height:100%;display:flex;flex-direction:column;overflow:hidden;min-height:0;
     background:rgba(4,31,61,.55);border:2px solid rgba(255,217,59,.35);border-radius:14px}
@@ -549,28 +495,6 @@
   </header>
 
 
-  <div class="scorebar" id="scoreBar">
-    <a id="scoreLink" href="#" target="_blank" rel="noopener">
-      <span class="live-dot" id="scoreStatus">AO VIVO</span>
-      <span class="map" id="scoreMap"></span>
-      <span id="scoreTeams"></span>
-      <span class="nums" id="scoreNums"></span>
-    </a>
-    <div class="score-admin">
-      <input id="scoreUrl" type="url" placeholder="Link da partida no Cybershoke (cybershoke.net/pt/match/...)" />
-      <button class="btn primary" id="scoreSave" type="button">Acompanhar</button>
-      <button class="btn" id="scoreClear" type="button">Parar</button>
-    </div>
-    <div class="score-manual">
-      <input id="manualLabel" type="text" maxlength="120" placeholder="Times (ex.: Gabriel + Dafizera × LrD + Real_Tracking)" />
-      <input id="manualMap" type="text" maxlength="30" placeholder="Mapa" />
-      <span class="counter"><button id="manualMinusA" type="button" aria-label="Menos um lado A">−</button><span id="manualScoreA">0</span><button id="manualPlusA" type="button" aria-label="Mais um lado A">+</button></span>
-      <span class="counter"><button id="manualMinusB" type="button" aria-label="Menos um lado B">−</button><span id="manualScoreB">0</span><button id="manualPlusB" type="button" aria-label="Mais um lado B">+</button></span>
-      <button class="btn primary" id="manualApply" type="button">Placar manual</button>
-      <button class="btn" id="manualClear" type="button">Limpar manual</button>
-    </div>
-  </div>
-
   <div class="toolbar">
     <button class="btn primary admin-only" id="shuffleBtn" type="button">Embaralhar times</button>
     <button class="btn admin-only" id="clearBtn" type="button">Limpar resultados</button>
@@ -613,7 +537,6 @@
 <div class="live-mini" id="liveMini" hidden>
   <div class="live-mini-head"><span class="t">🔴 AO VIVO</span><button class="live-mini-btn" id="liveMiniExpand" type="button" aria-label="Expandir live">⛶</button><button class="live-mini-btn" id="liveMiniClose" type="button" aria-label="Fechar mini-player">✕</button></div>
   <div class="live-mini-frame" id="liveMiniFrame"></div>
-  <div class="score-overlay score-mini" id="scoreMini" aria-live="polite"></div>
 </div>
 <button class="live-fab" id="liveFab" type="button" aria-label="Assistir à live"><span class="dot"></span>Live</button>
 <div class="live-overlay" id="liveOverlay" role="dialog" aria-modal="true" aria-label="Live do campeonato">
@@ -623,7 +546,6 @@
       <div class="live-layout">
         <div class="live-main">
           <div id="liveContent"><div class="live-empty">A live ainda não começou 🧽</div></div>
-          <div class="score-overlay" id="scoreOverlay" aria-live="polite"></div>
         </div>
         <aside class="live-chat" aria-label="Chat da torcida">
           <div class="live-chat-head">Chat da torcida 🫧</div>
@@ -2096,174 +2018,5 @@
 })();
 </script>
 
-<script>
-/* ---------- placar ao vivo (Cybershoke) ---------- */
-(function(){
-  var bar = document.getElementById("scoreBar");
-  if (!bar) return;
-  var link = document.getElementById("scoreLink");
-  var statusEl = document.getElementById("scoreStatus");
-  var mapEl = document.getElementById("scoreMap");
-  var teamsEl = document.getElementById("scoreTeams");
-  var numsEl = document.getElementById("scoreNums");
-  var overlayEl = document.getElementById("scoreOverlay");
-  var miniEl = document.getElementById("scoreMini");
-  function hideOverlays(){
-    if (overlayEl) overlayEl.classList.remove("show");
-    if (miniEl) miniEl.classList.remove("show");
-  }
-  var last = null;
-
-  var manual = null; /* {score:[a,b],map,label} quando placar manual ativo */
-  var mLabel = document.getElementById("manualLabel");
-  var mMap = document.getElementById("manualMap");
-  var mA = document.getElementById("manualScoreA");
-  var mB = document.getElementById("manualScoreB");
-  function syncManualInputs(){
-    if (!manual) return;
-    if (mLabel && document.activeElement !== mLabel) mLabel.value = manual.label || "";
-    if (mMap && document.activeElement !== mMap) mMap.value = manual.map || "";
-    if (mA) mA.textContent = manual.score[0];
-    if (mB) mB.textContent = manual.score[1];
-  }
-
-  function render(d){
-    if (!d || (!d.url && !d.manual)){ bar.classList.remove("show"); hideOverlays(); return; }
-    if (d.finished && d.finishedAt && Date.now() - d.finishedAt > 30*60*1000){
-      bar.classList.remove("show"); hideOverlays(); return;
-    }
-    if (d.url){ link.href = d.url; link.removeAttribute("aria-disabled"); }
-    else { link.removeAttribute("href"); }
-    statusEl.textContent = d.finished ? "Fim de jogo" : (d.live ? "AO VIVO" : "Aguardando");
-    statusEl.style.color = d.live ? "" : "var(--sponge)";
-    mapEl.textContent = d.map || "";
-    var t = d.teams || [[],[]];
-    var a = (t[0]||[]).join(" + "), b = (t[1]||[]).join(" + ");
-    teamsEl.textContent = d.manual
-      ? (d.label || "Partida")
-      : ((a && b) ? (a + "  ×  " + b) : (a || b || "Partida no Cybershoke"));
-    manual = d.manual ? {score:d.score.slice(), map:d.map, label:d.label} : null;
-    syncManualInputs();
-    numsEl.textContent = (d.score && (d.live || d.finished))
-      ? (d.score[0] + " × " + d.score[1]) : "";
-    bar.classList.add("show");
-    /* placar sobreposto no topo da transmissão (modal + mini) */
-    var hasScore = !!(d.score && (d.live || d.finished));
-    if (hasScore){
-      var dot = d.finished ? "🏁 " : "🔴 ";
-      var mapTxt = d.map ? d.map + " • " : "";
-      if (overlayEl){
-        overlayEl.textContent = "";
-        var pre = document.createElement("span");
-        pre.textContent = dot;
-        var mapSpan = document.createElement("span");
-        mapSpan.className = "map"; mapSpan.textContent = mapTxt;
-        var teamsSpan = document.createElement("span");
-        teamsSpan.textContent = teamsEl.textContent + " ";
-        var numsSpan = document.createElement("span");
-        numsSpan.className = "nums"; numsSpan.textContent = numsEl.textContent;
-        overlayEl.appendChild(pre); overlayEl.appendChild(mapSpan);
-        overlayEl.appendChild(teamsSpan); overlayEl.appendChild(numsSpan);
-        overlayEl.classList.add("show");
-      }
-      if (miniEl){
-        miniEl.textContent = "";
-        var mPre = document.createElement("span");
-        mPre.textContent = dot;
-        var mNums = document.createElement("span");
-        mNums.className = "nums"; mNums.textContent = numsEl.textContent;
-        var mMap = document.createElement("span");
-        mMap.className = "map"; mMap.textContent = d.map ? " • " + d.map : "";
-        miniEl.appendChild(mPre); miniEl.appendChild(mNums); miniEl.appendChild(mMap);
-        miniEl.classList.add("show");
-      }
-    } else {
-      hideOverlays();
-    }
-  }
-
-  function poll(){
-    fetch("/api/score", {cache:"no-store"})
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(d){
-        if (!d) return;
-        if (d.error && last) return; /* mantém último placar bom */
-        last = d;
-        render(d);
-      })
-      .catch(function(){});
-  }
-  poll();
-  setInterval(poll, 15000);
-
-  function adminPost(body){
-    var pin = "";
-    try{ pin = sessionStorage.getItem("bracket-admin-pin") || ""; }catch(e){}
-    return fetch("/api/score", {
-      method:"POST",
-      headers:{"Content-Type":"application/json","x-admin-pin":pin},
-      body:JSON.stringify(body)
-    }).then(function(r){ return r.json().catch(function(){ return {}; }); });
-  }
-  var saveBtn = document.getElementById("scoreSave");
-  var clearBtn = document.getElementById("scoreClear");
-  var urlInput = document.getElementById("scoreUrl");
-  if (saveBtn) saveBtn.addEventListener("click", function(){
-    var url = urlInput.value.trim();
-    if (!url) return;
-    adminPost({url:url}).then(function(d){
-      if (d && d.ok){ urlInput.value = ""; last = null; poll(); }
-      else if (d && d.error) alert(d.error);
-    });
-  });
-  if (clearBtn) clearBtn.addEventListener("click", function(){
-    adminPost({clear:true}).then(function(){ last = null; manual = null; poll(); });
-  });
-
-  function currentManual(){
-    if (manual) return {score:manual.score.slice(), map:manual.map, label:manual.label};
-    var t = (last && last.teams) || [[],[]];
-    var a = (t[0]||[]).join(" + "), b = (t[1]||[]).join(" + ");
-    return {
-      score:[parseInt(mA.textContent,10)||0, parseInt(mB.textContent,10)||0],
-      map:(mMap.value.trim() || (last && last.map) || ""),
-      label:(mLabel.value.trim() || ((a && b) ? a + " × " + b : ""))
-    };
-  }
-  function pushManual(m){
-    manual = m; syncManualInputs();
-    /* otimista: mostra já, polling confirma pra todo mundo */
-    render({live:true, manual:true, score:m.score, map:m.map, label:m.label,
-            url:(last && last.url) || null});
-    adminPost({manual:m}).then(function(d){
-      if (d && d.error) alert(d.error);
-      poll();
-    });
-  }
-  function bump(idx, delta){
-    var m = currentManual();
-    m.map = mMap.value.trim() || m.map;
-    m.label = mLabel.value.trim() || m.label;
-    m.score[idx] = Math.max(0, Math.min(99, m.score[idx] + delta));
-    pushManual(m);
-  }
-  [["manualPlusA",0,1],["manualMinusA",0,-1],["manualPlusB",1,1],["manualMinusB",1,-1]]
-    .forEach(function(cfg){
-      var el = document.getElementById(cfg[0]);
-      if (el) el.addEventListener("click", function(){ bump(cfg[1], cfg[2]); });
-    });
-  var applyBtn = document.getElementById("manualApply");
-  if (applyBtn) applyBtn.addEventListener("click", function(){
-    var m = currentManual();
-    m.map = mMap.value.trim() || m.map;
-    m.label = mLabel.value.trim() || m.label;
-    pushManual(m);
-  });
-  var manualClearBtn = document.getElementById("manualClear");
-  if (manualClearBtn) manualClearBtn.addEventListener("click", function(){
-    adminPost({manual:null}).then(function(){ manual = null; last = null; poll(); });
-  });
-})();
-</script>
 </body>
 </html>
