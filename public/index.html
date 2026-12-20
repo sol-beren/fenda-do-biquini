@@ -60,7 +60,8 @@
   button,input,select{font:inherit}
   button{cursor:pointer}
   button:focus-visible,input:focus-visible{outline:3px solid var(--sponge); outline-offset:2px}
-  .wrap{position:relative; z-index:1; max-width:1680px; margin:0 auto; padding:26px 16px 130px}
+  .wrap{position:relative; z-index:1; max-width:1680px; margin:0 auto; padding:26px 16px 130px; pointer-events:none}
+  .wrap > *{pointer-events:auto}
 
   header{text-align:center; position:relative; padding:6px 8px 0}
   .kicker{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif; letter-spacing:.14em;
@@ -89,7 +90,7 @@
   .header-decor .c-squid{height:clamp(88px,13vw,140px)}
   .header-decor .c-gary{height:clamp(58px,9vw,92px); animation:bob 3.8s ease-in-out infinite alternate}
   @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
-  .corner-char{position:fixed; bottom:4px; left:8px; width:158px; height:auto; z-index:2;
+  .corner-char{position:fixed; bottom:4px; left:8px; width:158px; height:auto; z-index:0;
     cursor:pointer; -webkit-tap-highlight-color:transparent;
     filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
   .champion .champ-decor{display:inline-flex; align-items:flex-end; gap:14px}
