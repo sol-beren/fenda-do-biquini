@@ -129,6 +129,26 @@
     font-family:"Fredoka",sans-serif; font-size:15px;
   }
   .score-admin .btn{min-height:40px; padding:6px 16px; font-size:15px}
+  body.is-admin .scorebar{display:block}
+  .scorebar:not(.show) a{display:none}
+  .score-manual{display:none; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:8px}
+  body.is-admin .score-manual{display:flex}
+  .score-manual input{
+    min-height:40px; padding:8px 12px; border-radius:12px;
+    border:2px solid var(--brown); background:rgba(7,30,56,.9); color:var(--ink);
+    font-family:"Fredoka",sans-serif; font-size:15px;
+  }
+  .score-manual #manualLabel{width:min(360px,86vw)}
+  .score-manual #manualMap{width:130px}
+  .score-manual .counter{display:inline-flex; align-items:center; gap:6px;
+    font-family:"Fredoka",sans-serif; font-weight:700; color:#fff; font-size:18px}
+  .score-manual .counter button{
+    width:40px; height:40px; border-radius:12px; border:2px solid var(--brown);
+    background:linear-gradient(180deg,#a06a33,#7a4a21); color:#fff7e6;
+    font-size:20px; font-weight:700; cursor:pointer;
+  }
+  .score-manual .counter button:active{transform:translateY(2px)}
+  .score-manual .btn{min-height:40px; padding:6px 16px; font-size:15px}
 
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:20px 0 16px}
   .btn{
@@ -530,6 +550,14 @@
       <input id="scoreUrl" type="url" placeholder="Link da partida no Cybershoke (cybershoke.net/pt/match/...)" />
       <button class="btn primary" id="scoreSave" type="button">Acompanhar</button>
       <button class="btn" id="scoreClear" type="button">Parar</button>
+    </div>
+    <div class="score-manual">
+      <input id="manualLabel" type="text" maxlength="120" placeholder="Times (ex.: Gabriel + Dafizera × LrD + Real_Tracking)" />
+      <input id="manualMap" type="text" maxlength="30" placeholder="Mapa" />
+      <span class="counter"><button id="manualMinusA" type="button" aria-label="Menos um lado A">−</button><span id="manualScoreA">0</span><button id="manualPlusA" type="button" aria-label="Mais um lado A">+</button></span>
+      <span class="counter"><button id="manualMinusB" type="button" aria-label="Menos um lado B">−</button><span id="manualScoreB">0</span><button id="manualPlusB" type="button" aria-label="Mais um lado B">+</button></span>
+      <button class="btn primary" id="manualApply" type="button">Placar manual</button>
+      <button class="btn" id="manualClear" type="button">Limpar manual</button>
     </div>
   </div>
 
@@ -2068,18 +2096,36 @@
   var numsEl = document.getElementById("scoreNums");
   var last = null;
 
+  var manual = null; /* {score:[a,b],map,label} quando placar manual ativo */
+  var mLabel = document.getElementById("manualLabel");
+  var mMap = document.getElementById("manualMap");
+  var mA = document.getElementById("manualScoreA");
+  var mB = document.getElementById("manualScoreB");
+  function syncManualInputs(){
+    if (!manual) return;
+    if (mLabel && document.activeElement !== mLabel) mLabel.value = manual.label || "";
+    if (mMap && document.activeElement !== mMap) mMap.value = manual.map || "";
+    if (mA) mA.textContent = manual.score[0];
+    if (mB) mB.textContent = manual.score[1];
+  }
+
   function render(d){
-    if (!d || !d.url){ bar.classList.remove("show"); return; }
+    if (!d || (!d.url && !d.manual)){ bar.classList.remove("show"); return; }
     if (d.finished && d.finishedAt && Date.now() - d.finishedAt > 30*60*1000){
       bar.classList.remove("show"); return;
     }
-    link.href = d.url;
+    if (d.url){ link.href = d.url; link.removeAttribute("aria-disabled"); }
+    else { link.removeAttribute("href"); }
     statusEl.textContent = d.finished ? "Fim de jogo" : (d.live ? "AO VIVO" : "Aguardando");
     statusEl.style.color = d.live ? "" : "var(--sponge)";
     mapEl.textContent = d.map || "";
     var t = d.teams || [[],[]];
     var a = (t[0]||[]).join(" + "), b = (t[1]||[]).join(" + ");
-    teamsEl.textContent = (a && b) ? (a + "  ×  " + b) : (a || b || "Partida no Cybershoke");
+    teamsEl.textContent = d.manual
+      ? (d.label || "Partida")
+      : ((a && b) ? (a + "  ×  " + b) : (a || b || "Partida no Cybershoke"));
+    manual = d.manual ? {score:d.score.slice(), map:d.map, label:d.label} : null;
+    syncManualInputs();
     numsEl.textContent = (d.score && (d.live || d.finished))
       ? (d.score[0] + " × " + d.score[1]) : "";
     bar.classList.add("show");
@@ -2120,7 +2166,51 @@
     });
   });
   if (clearBtn) clearBtn.addEventListener("click", function(){
-    adminPost({clear:true}).then(function(){ last = null; poll(); });
+    adminPost({clear:true}).then(function(){ last = null; manual = null; poll(); });
+  });
+
+  function currentManual(){
+    if (manual) return {score:manual.score.slice(), map:manual.map, label:manual.label};
+    var t = (last && last.teams) || [[],[]];
+    var a = (t[0]||[]).join(" + "), b = (t[1]||[]).join(" + ");
+    return {
+      score:[parseInt(mA.textContent,10)||0, parseInt(mB.textContent,10)||0],
+      map:(mMap.value.trim() || (last && last.map) || ""),
+      label:(mLabel.value.trim() || ((a && b) ? a + " × " + b : ""))
+    };
+  }
+  function pushManual(m){
+    manual = m; syncManualInputs();
+    /* otimista: mostra já, polling confirma pra todo mundo */
+    render({live:true, manual:true, score:m.score, map:m.map, label:m.label,
+            url:(last && last.url) || null});
+    adminPost({manual:m}).then(function(d){
+      if (d && d.error) alert(d.error);
+      poll();
+    });
+  }
+  function bump(idx, delta){
+    var m = currentManual();
+    m.map = mMap.value.trim() || m.map;
+    m.label = mLabel.value.trim() || m.label;
+    m.score[idx] = Math.max(0, Math.min(99, m.score[idx] + delta));
+    pushManual(m);
+  }
+  [["manualPlusA",0,1],["manualMinusA",0,-1],["manualPlusB",1,1],["manualMinusB",1,-1]]
+    .forEach(function(cfg){
+      var el = document.getElementById(cfg[0]);
+      if (el) el.addEventListener("click", function(){ bump(cfg[1], cfg[2]); });
+    });
+  var applyBtn = document.getElementById("manualApply");
+  if (applyBtn) applyBtn.addEventListener("click", function(){
+    var m = currentManual();
+    m.map = mMap.value.trim() || m.map;
+    m.label = mLabel.value.trim() || m.label;
+    pushManual(m);
+  });
+  var manualClearBtn = document.getElementById("manualClear");
+  if (manualClearBtn) manualClearBtn.addEventListener("click", function(){
+    adminPost({manual:null}).then(function(){ manual = null; last = null; poll(); });
   });
 })();
 </script>

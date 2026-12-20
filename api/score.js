@@ -3,12 +3,15 @@
 //         { live, finished, score:[a,b], map, teams:[[...],[...]], url, ts }
 // POST {url}   + x-admin-pin -> troca a partida acompanhada
 // POST {clear} + x-admin-pin -> para de acompanhar
+// POST {manual:{score:[a,b],map,label}} + x-admin-pin -> placar manual (plano B)
+// POST {manual:null} + x-admin-pin -> limpa o placar manual
 // A página do Cybershoke é SPA; os dados vêm de
 // POST https://cybershoke.net/api/v1/custom-matches/lobbys/info {id_lobby}
 
 const crypto = require("crypto");
 
 const KEY = "cs2-bracket-score-url-v1";
+const MANUAL_KEY = "cs2-bracket-score-manual-v1";
 const FAIL_PREFIX = "cs2-bracket-pinfail:";
 const MAX_FAILS = 5;
 const LOCK_SECONDS = 15 * 60;
@@ -43,7 +46,7 @@ async function redisCommand(cfg, command) {
 function send(res, status, obj, cache) {
   res.setHeader(
     "Cache-Control",
-    cache ? "public, s-maxage=10, stale-while-revalidate=20" : "no-store"
+    cache ? "public, s-maxage=30, stale-while-revalidate=60" : "no-store"
   );
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.status(status).json(obj);
@@ -215,12 +218,40 @@ async function fetchScore(match) {
   }
 }
 
+function parseManual(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const sc = Array.isArray(raw.score) ? raw.score : [];
+  const a = Number(sc[0]), b = Number(sc[1]);
+  if (!Number.isInteger(a) || !Number.isInteger(b)) return null;
+  if (a < 0 || a > 99 || b < 0 || b > 99) return null;
+  const clean = (v, max) =>
+    String(v || "").replace(/[<>]/g, "").trim().slice(0, max) || null;
+  return { score: [a, b], map: clean(raw.map, 30), label: clean(raw.label, 120) };
+}
+
 const handler = async (req, res) => {
   const cfg = redisConfig();
   try {
     if (req.method === "GET") {
       let stored = null;
-      if (cfg) stored = await redisCommand(cfg, ["GET", KEY]);
+      if (cfg) {
+        const manualRaw = await redisCommand(cfg, ["GET", MANUAL_KEY]);
+        if (manualRaw) {
+          try {
+            const manual = parseManual(JSON.parse(manualRaw));
+            if (manual) {
+              stored = await redisCommand(cfg, ["GET", KEY]);
+              const m = stored === "none" ? null : parseMatchUrl(stored || DEFAULT_URL);
+              return send(res, 200, {
+                live: true, finished: false, manual: true,
+                score: manual.score, map: manual.map, label: manual.label,
+                teams: [[], []], url: m ? m.url : null, ts: Date.now(),
+              });
+            }
+          } catch (e) { /* manual corrompido: cai pro automático */ }
+        }
+        stored = await redisCommand(cfg, ["GET", KEY]);
+      }
       if (stored === "none") {
         return send(res, 200, { live: false, finished: false, url: null, ts: Date.now() }, true);
       }
@@ -246,8 +277,21 @@ const handler = async (req, res) => {
       }
       if (!(await checkPin(cfg, req, res))) return;
       const body = await readBody(req);
+      if (body && "manual" in body) {
+        if (body.manual === null) {
+          await redisCommand(cfg, ["DEL", MANUAL_KEY]);
+          return send(res, 200, { ok: true, manual: null });
+        }
+        const manual = parseManual(body.manual);
+        if (!manual) {
+          return send(res, 400, { error: "Placar manual inválido (score 0-99)." });
+        }
+        await redisCommand(cfg, ["SET", MANUAL_KEY, JSON.stringify(manual)]);
+        return send(res, 200, { ok: true, manual });
+      }
       if (body && body.clear === true) {
         await redisCommand(cfg, ["SET", KEY, "none"]);
+        await redisCommand(cfg, ["DEL", MANUAL_KEY]);
         return send(res, 200, { ok: true, url: null });
       }
       const match = parseMatchUrl(body && body.url);
@@ -257,6 +301,7 @@ const handler = async (req, res) => {
         });
       }
       await redisCommand(cfg, ["SET", KEY, match.url]);
+      await redisCommand(cfg, ["DEL", MANUAL_KEY]);
       return send(res, 200, { ok: true, url: match.url });
     }
 
@@ -273,3 +318,4 @@ const handler = async (req, res) => {
 module.exports = handler;
 module.exports.parseLobby = parseLobby;
 module.exports.parseMatchUrl = parseMatchUrl;
+module.exports.parseManual = parseManual;
