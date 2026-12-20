@@ -338,7 +338,7 @@
   .live-fab .dot{width:11px;height:11px;border-radius:50%;background:#8aa5ba;flex:none}
   .live-fab.on .dot{background:#e5484d;animation:livepulse 1.4s ease-in-out infinite}
   @keyframes livepulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.65)}50%{box-shadow:0 0 0 8px rgba(229,72,77,0)}}
-  .live-mini{position:fixed;right:16px;bottom:144px;z-index:39;width:320px;max-width:calc(100vw - 24px);
+  .live-mini{position:fixed;right:16px;bottom:202px;z-index:39;width:320px;max-width:calc(100vw - 24px);
     background:linear-gradient(180deg,rgba(11,44,78,.98),rgba(6,49,94,.98));
     border:3px solid var(--sponge);border-radius:16px;overflow:hidden;
     box-shadow:0 14px 36px rgba(0,0,0,.55)}
@@ -394,9 +394,59 @@
   .live-err.show{display:block}
   @media (max-width:640px){
     .live-fab{right:12px;bottom:82px;height:44px;padding:0 15px;font-size:15px}
-    .live-mini{right:12px;bottom:138px;width:200px}
+    .live-mini{right:12px;bottom:192px;width:200px}
     .live-overlay{padding:8px}
     .live-body{padding:10px}
+  }
+
+
+  /* ---------- roleta de mapas ---------- */
+  .map-fab{position:fixed;right:16px;bottom:144px;z-index:40;height:46px;padding:0 18px;border-radius:999px;
+    border:3px solid var(--sponge);background:linear-gradient(180deg,#0e6db8,#06315e);color:#fff;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:16px;line-height:1;cursor:pointer;
+    box-shadow:0 10px 26px rgba(0,0,0,.5);display:flex;align-items:center;gap:7px}
+  .map-overlay{position:fixed;inset:0;z-index:43;display:none;align-items:center;justify-content:center;
+    background:rgba(2,20,40,.72);padding:14px}
+  .map-overlay.open{display:flex}
+  .map-panel{width:min(520px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;text-align:center;
+    background:linear-gradient(180deg,rgba(11,44,78,.98),rgba(6,49,94,.98));
+    border:3px solid var(--sponge);border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .map-head{display:flex;align-items:center;gap:8px;padding:10px 14px;text-align:left;
+    background:linear-gradient(180deg,#f7d774,#eebd45);color:#5b3a12}
+  .map-head .t{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:20px;flex:1}
+  .map-close{border:none;background:rgba(91,58,18,.15);color:#5b3a12;width:32px;height:32px;
+    border-radius:50%;font-size:16px;font-weight:800;cursor:pointer;flex:none}
+  .map-body{padding:18px 16px 20px}
+  .map-stage{position:relative;width:min(340px,82vw);margin:6px auto 0;aspect-ratio:1}
+  .map-pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:2;
+    width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;
+    border-top:26px solid #e5484d;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+  .map-wheel{width:100%;height:100%;will-change:transform}
+  .map-wheel svg{display:block;width:100%;height:100%}
+  .map-slice{transition:opacity .45s ease}
+  .map-wheel.has-winner .map-slice{opacity:.4}
+  .map-wheel.has-winner .map-slice.winner{opacity:1}
+  .map-result{min-height:44px;margin-top:14px;font-family:"Fredoka",sans-serif;font-weight:700;
+    font-size:clamp(24px,6vw,34px);line-height:1.15;color:#fff;
+    text-shadow:0 3px 0 rgba(122,74,33,.9)}
+  .map-result .map-name{color:var(--sponge)}
+  .map-status{color:var(--muted);font-weight:700;font-size:15px;min-height:22px;margin-top:2px}
+  .map-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .map-spin{border:2px solid var(--sponge);background:linear-gradient(180deg,#ffd93b,#f5b921);
+    color:#5b3a12;font-family:"Fredoka",sans-serif;font-weight:700;font-size:18px;
+    border-radius:999px;padding:12px 28px;cursor:pointer;box-shadow:0 4px 0 #7a4a21}
+  .map-spin:active{transform:translateY(3px);box-shadow:0 1px 0 #7a4a21}
+  .map-spin:disabled{opacity:.55;cursor:default;transform:none}
+  .map-clear{border:2px solid rgba(229,72,77,.8);background:rgba(90,16,22,.55);
+    color:#ffb3b5;font-weight:800;border-radius:999px;padding:12px 20px;cursor:pointer;font-size:15px}
+  .map-clear:disabled{opacity:.55;cursor:default}
+  .map-note{color:var(--muted);font-weight:600;font-size:14px;margin-top:12px}
+  body.is-admin .map-note{display:none}
+  .map-err{display:none;color:#ffb3b5;font-size:13.5px;font-weight:700;margin-top:10px}
+  .map-err.show{display:block}
+  @media (max-width:640px){
+    .map-fab{right:12px;bottom:136px;height:44px;padding:0 15px;font-size:15px}
+    .map-overlay{padding:8px}
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -500,6 +550,28 @@
         </div>
         <div class="live-err" id="liveErr" role="alert"></div>
       </form>
+    </div>
+  </section>
+</div>
+
+
+<button class="map-fab" id="mapFab" type="button" aria-label="Abrir roleta de mapas">🎡 Mapas</button>
+<div class="map-overlay" id="mapOverlay" role="dialog" aria-modal="true" aria-label="Roleta de mapas">
+  <section class="map-panel">
+    <div class="map-head"><span class="t">Roleta de mapas 🎡</span><button class="map-close" id="mapClose" type="button" aria-label="Fechar roleta">✕</button></div>
+    <div class="map-body">
+      <div class="map-stage">
+        <div class="map-pointer" aria-hidden="true"></div>
+        <div class="map-wheel" id="mapWheel"></div>
+      </div>
+      <div class="map-result" id="mapResult"></div>
+      <div class="map-status" id="mapStatus">Dust2, Mirage, Inferno ou Overpass?</div>
+      <div class="map-actions">
+        <button class="map-spin admin-only" id="mapSpin" type="button">🎡 Girar roleta</button>
+        <button class="map-clear admin-only" id="mapClear" type="button">Limpar</button>
+      </div>
+      <div class="map-note">Só o organizador gira — todo mundo vê o mesmo resultado 🧽</div>
+      <div class="map-err" id="mapErr" role="alert"></div>
     </div>
   </section>
 </div>
@@ -1650,6 +1722,193 @@
 
   fetchLive();
   setInterval(fetchLive, 30000);
+})();
+</script>
+
+<script>
+/* ---------- roleta de mapas (sincronizada via /api/map) ---------- */
+(function(){
+  var MAPS = ["Dust2","Mirage","Inferno","Overpass"];
+  var COLORS = ["#f0b429","#ef6f9c","#e4572e","#1b9aaa"];
+  var fab = document.getElementById("mapFab");
+  var overlay = document.getElementById("mapOverlay");
+  var closeBtn = document.getElementById("mapClose");
+  var wheel = document.getElementById("mapWheel");
+  var resultEl = document.getElementById("mapResult");
+  var statusEl = document.getElementById("mapStatus");
+  var spinBtn = document.getElementById("mapSpin");
+  var clearBtn = document.getElementById("mapClear");
+  var errEl = document.getElementById("mapErr");
+  if (!fab || !overlay || !wheel) return;
+
+  function pt(angleDeg, r){
+    var a = angleDeg * Math.PI / 180;
+    return (200 + r * Math.sin(a)).toFixed(1) + "," + (200 - r * Math.cos(a)).toFixed(1);
+  }
+  function buildWheel(){
+    var parts = ['<svg viewBox="0 0 400 400" role="img" aria-label="Roleta: Dust2, Mirage, Inferno, Overpass">'];
+    for (var i = 0; i < 4; i++){
+      var a0 = i * 90, a1 = a0 + 90, mid = a0 + 45;
+      parts.push('<path class="map-slice" data-i="' + i + '" d="M200,200 L' + pt(a0, 182) +
+        ' A182,182 0 0 1 ' + pt(a1, 182) + ' Z" fill="' + COLORS[i] +
+        '" stroke="#0b2c4e" stroke-width="5"/>');
+      var lp = pt(mid, 122).split(",");
+      var rot = (mid > 90 && mid < 270) ? mid + 180 : mid;
+      parts.push('<text x="' + lp[0] + '" y="' + lp[1] + '" text-anchor="middle" dominant-baseline="middle"' +
+        ' transform="rotate(' + rot + ' ' + lp[0] + ' ' + lp[1] + ')"' +
+        ' font-family="Fredoka,sans-serif" font-weight="700" font-size="31" fill="#ffffff"' +
+        ' stroke="rgba(11,44,78,.55)" stroke-width="4" paint-order="stroke">' + MAPS[i] + '</text>');
+    }
+    parts.push('<circle cx="200" cy="200" r="186" fill="none" stroke="#ffd93b" stroke-width="8"/>');
+    parts.push('<circle cx="200" cy="200" r="44" fill="#0b2c4e" stroke="#ffd93b" stroke-width="6"/>');
+    parts.push('<text x="200" y="200" text-anchor="middle" dominant-baseline="middle" font-size="36">🧽</text>');
+    parts.push('</svg>');
+    wheel.innerHTML = parts.join("");
+  }
+  buildWheel();
+
+  var open = false, spinning = false, initialized = false;
+  var seenSpinId = null, rotation = 0, pollTimer = null, spinTimer = null;
+  var reduced = false;
+  try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+
+  function showErr(msg){
+    errEl.textContent = msg || "";
+    errEl.classList.toggle("show", !!msg);
+  }
+  /* pouso determinístico pelo spinId: todo mundo para no mesmo ponto da fatia */
+  function targetAngle(result){
+    var idx = MAPS.indexOf(result.map);
+    var jitter = (parseInt(String(result.spinId).slice(0, 4), 16) % 57) - 28;
+    return ((360 - (idx * 90 + 45) + jitter) % 360 + 360) % 360;
+  }
+  function markWinner(result){
+    wheel.classList.add("has-winner");
+    var slices = wheel.querySelectorAll(".map-slice");
+    for (var i = 0; i < slices.length; i++){
+      slices[i].classList.toggle("winner", MAPS[i] === result.map);
+    }
+    resultEl.textContent = "";
+    resultEl.appendChild(document.createTextNode("Mapa: "));
+    var span = document.createElement("span");
+    span.className = "map-name";
+    span.textContent = result.map + "!";
+    resultEl.appendChild(span);
+    statusEl.textContent = "Boa partida! 🔫";
+  }
+  function resetUi(){
+    wheel.classList.remove("has-winner");
+    resultEl.textContent = "";
+    statusEl.textContent = "Dust2, Mirage, Inferno ou Overpass?";
+  }
+  function showStatic(result){
+    rotation = targetAngle(result);
+    wheel.style.transition = "none";
+    wheel.style.transform = "rotate(" + rotation + "deg)";
+    markWinner(result);
+  }
+  function animate(result){
+    if (reduced){ showStatic(result); return; }
+    spinning = true;
+    spinBtn.disabled = true;
+    wheel.classList.remove("has-winner");
+    resultEl.textContent = "";
+    statusEl.textContent = "Girando… 🎡";
+    var target = targetAngle(result);
+    var delta = ((target - (rotation % 360)) % 360 + 360) % 360;
+    rotation = rotation + 360 * 5 + delta;
+    /* força reflow pra transição pegar do ângulo atual */
+    void wheel.offsetWidth;
+    wheel.style.transition = "transform 5s cubic-bezier(.12,.8,.08,1)";
+    wheel.style.transform = "rotate(" + rotation + "deg)";
+    clearTimeout(spinTimer);
+    spinTimer = setTimeout(function(){
+      spinning = false;
+      spinBtn.disabled = false;
+      markWinner(result);
+    }, 5100);
+  }
+
+  function fetchMap(){
+    return fetch("/api/map", {cache:"no-store"}).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(data){
+      var result = data && data.result;
+      if (!result || MAPS.indexOf(result.map) < 0){
+        if (initialized && seenSpinId !== null && !spinning) resetUi();
+        seenSpinId = null;
+        initialized = true;
+        return;
+      }
+      if (result.spinId === seenSpinId){ initialized = true; return; }
+      var first = !initialized;
+      seenSpinId = result.spinId;
+      initialized = true;
+      if (spinning) return;
+      var age = Date.now() - (Number(result.ts) || 0);
+      if (!first && age < 12000) animate(result);
+      else showStatic(result);
+    }).catch(function(){ /* mantém o que está na tela */ });
+  }
+
+  function openPanel(){
+    open = true;
+    overlay.classList.add("open");
+    fetchMap();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(fetchMap, 3000);
+  }
+  function closePanel(){
+    open = false;
+    overlay.classList.remove("open");
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  fab.addEventListener("click", openPanel);
+  closeBtn.addEventListener("click", closePanel);
+  overlay.addEventListener("click", function(e){ if (e.target === overlay) closePanel(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && open) closePanel();
+  });
+
+  function postAction(body, btn){
+    if (spinning) return;
+    showErr("");
+    spinBtn.disabled = true;
+    clearBtn.disabled = true;
+    var pin = "";
+    try { pin = sessionStorage.getItem("bracket-admin-pin") || ""; } catch(e){}
+    fetch("/api/map", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "x-admin-pin":pin},
+      body: JSON.stringify(body)
+    }).then(function(r){
+      return r.json().then(function(data){ return {status:r.status, data:data}; });
+    }).then(function(res){
+      if (res.status !== 200){
+        showErr((res.data && res.data.error) || "Não deu certo. Tenta de novo.");
+        return;
+      }
+      if (res.data.result){
+        seenSpinId = res.data.result.spinId;
+        initialized = true;
+        animate(res.data.result);
+      } else {
+        seenSpinId = null;
+        resetUi();
+      }
+    }).catch(function(){
+      showErr("Sem conexão. Tenta de novo.");
+    }).then(function(){
+      clearBtn.disabled = false;
+      if (!spinning) spinBtn.disabled = false;
+    });
+  }
+  spinBtn.addEventListener("click", function(){ postAction({spin:true}, spinBtn); });
+  clearBtn.addEventListener("click", function(){ postAction({clear:true}, clearBtn); });
+
+  fetchMap();
 })();
 </script>
 </body>
