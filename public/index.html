@@ -358,35 +358,41 @@
   .live-overlay{position:fixed;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
     background:rgba(2,20,40,.72);padding:10px}
   .live-overlay.open{display:flex}
-  /* modal grande: player 16:9 o maior que couber ao lado do chat (340px),
-     limitado pela largura (1500px/96vw) e pela altura (94dvh menos cabeçalho/admin) */
-  .live-panel{--live-reserve:118px;
-    width:min(1500px,96vw,calc((94dvh - var(--live-reserve)) * 16 / 9 + 376px));
-    max-height:94dvh;overflow-y:auto;
+  /* modal grande sem rolagem: a linha player+chat tem altura explícita
+     (a menor entre: 16:9 da largura máxima, 16:9 de 96vw e o que sobra de
+     94dvh depois de cabeçalho+padding+admin), então nada estica nem vaza */
+  .live-panel{--live-reserve:84px;
+    --live-row-h:min(calc((1500px - 382px) * 9 / 16),
+                     calc((96vw - 382px) * 9 / 16),
+                     calc(94dvh - var(--live-reserve)));
+    width:min(1500px,96vw,calc(var(--live-row-h) * 16 / 9 + 382px));
+    max-height:94dvh;overflow:hidden;
     background:linear-gradient(180deg,rgba(11,44,78,.98),rgba(6,49,94,.98));
     border:3px solid var(--sponge);border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
-  body.is-admin .live-panel{--live-reserve:208px}
+  body.is-admin .live-panel{--live-reserve:178px}
   .live-head{display:flex;align-items:center;gap:8px;padding:10px 14px;
     background:linear-gradient(180deg,#f7d774,#eebd45);color:#5b3a12}
   .live-head .t{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:20px;flex:1}
   .live-close{border:none;background:rgba(91,58,18,.15);color:#5b3a12;width:32px;height:32px;
     border-radius:50%;font-size:16px;font-weight:800;cursor:pointer;flex:none}
   .live-body{padding:12px}
-  .live-layout{display:flex;gap:12px;align-items:stretch}
-  .live-main{flex:1;min-width:0;aspect-ratio:16/9;display:flex}
-  .live-main > #liveContent{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-  .live-chat{width:340px;flex:none;display:flex;flex-direction:column;overflow:hidden;min-height:0;
+  .live-layout{display:flex;gap:12px;align-items:stretch;height:var(--live-row-h)}
+  .live-main{flex:1;min-width:0;min-height:0;display:flex}
+  .live-main > #liveContent{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
+  .live-chat{width:340px;flex:none;height:100%;display:flex;flex-direction:column;overflow:hidden;min-height:0;
     background:rgba(4,31,61,.55);border:2px solid rgba(255,217,59,.35);border-radius:14px}
   .live-chat-head{flex:none;padding:9px 13px;background:linear-gradient(180deg,#f7d774,#eebd45);color:#5b3a12;
     font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:17px}
   .live-chat .chat-msgs{min-height:0}
   @media (max-width:760px){
-    .live-panel,body.is-admin .live-panel{width:100%;max-height:calc(100dvh - 20px)}
-    .live-layout{flex-direction:column}
-    .live-main{aspect-ratio:auto}
+    .live-panel,body.is-admin .live-panel{width:100%;max-height:calc(100dvh - 20px);overflow-y:auto}
+    .live-layout{flex-direction:column;height:auto}
+    .live-main{flex:none}
     .live-chat{width:auto;height:40dvh;max-height:40dvh;min-height:0}
+    .live-frame{height:auto}
   }
-  .live-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  .live-frame{display:flex;position:relative;width:100%;height:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  .live-empty{margin:auto}
   .live-frame iframe,.live-frame video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
   .live-empty{color:var(--muted);text-align:center;font-weight:700;font-size:17px;padding:34px 10px}
   .live-admin{display:none;margin-top:14px;border-top:2px solid rgba(255,217,59,.35);padding-top:12px}
