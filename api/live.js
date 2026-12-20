@@ -197,20 +197,24 @@ async function canonicalLiveUrl(raw) {
 }
 
 function extractFlv(liveRoom) {
-  const pick = (sd) => {
+  const pick = (sd, keys) => {
     try {
       const inner = JSON.parse(sd.pull_data.stream_data);
       const data = inner.data || {};
-      return (
-        data.hd?.main?.flv ||
-        data.origin?.main?.flv ||
-        data.sd?.main?.flv ||
-        null
-      );
+      for (const k of keys) {
+        const flv = data[k]?.main?.flv;
+        if (flv) return flv;
+      }
+      return null;
     } catch (e) { return null; }
   };
-  // streamData = h264 (hd 720p); hevcStreamData.origin também é h264 1080p
-  return pick(liveRoom.streamData || {}) || pick(liveRoom.hevcStreamData || {});
+  // Maior qualidade h264 primeiro: hevcStreamData.origin é 1080p h264;
+  // depois streamData.hd (720p). Variantes hevc/h265 (uhd_60, hd_60,
+  // sd/ld com sufixo 5/560) ficam de fora — navegador pode não decodificar.
+  return (
+    pick(liveRoom.hevcStreamData || {}, ["origin"]) ||
+    pick(liveRoom.streamData || {}, ["origin", "hd", "sd"])
+  );
 }
 
 async function tiktokRoom(user, sourceType) {

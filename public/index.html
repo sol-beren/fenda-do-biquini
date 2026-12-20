@@ -1659,17 +1659,22 @@
   /* Fallback: servidor (IP datacenter) às vezes é bloqueado pela api-live e
      volta sem streamData; tenta direto do navegador do visitante. */
   function extractFlvClient(room){
-    function pick(sd){
+    function pick(sd, keys){
       try {
         var inner = JSON.parse(sd.pull_data.stream_data);
         var data = inner.data || {};
-        return (data.hd && data.hd.main && data.hd.main.flv) ||
-               (data.origin && data.origin.main && data.origin.main.flv) ||
-               (data.sd && data.sd.main && data.sd.main.flv) || null;
+        for (var i = 0; i < keys.length; i++){
+          var entry = data[keys[i]];
+          if (entry && entry.main && entry.main.flv) return entry.main.flv;
+        }
+        return null;
       } catch(e){ return null; }
     }
     if (!room) return null;
-    return pick(room.streamData || {}) || pick(room.hevcStreamData || {});
+    /* Maior qualidade h264: hevcStreamData.origin (1080p) primeiro,
+       depois streamData hd (720p); variantes h265 ficam de fora. */
+    return pick(room.hevcStreamData || {}, ["origin"]) ||
+           pick(room.streamData || {}, ["origin", "hd", "sd"]);
   }
   function fetchStreamDirect(force){
     var user = tiktokUser(currentUrl);
