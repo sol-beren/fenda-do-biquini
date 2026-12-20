@@ -281,8 +281,97 @@
     .toolbar{gap:8px}
     .btn{padding:9px 15px;font-size:15px}
   }
+
+  /* ---------- chat da torcida ---------- */
+  .chat-fab{position:fixed;right:16px;bottom:16px;z-index:40;width:58px;height:58px;border-radius:50%;
+    border:3px solid var(--sponge);background:linear-gradient(180deg,#0e6db8,#06315e);color:#fff;
+    font-size:26px;line-height:1;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.5);
+    display:flex;align-items:center;justify-content:center}
+  .chat-fab .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 5px;
+    border-radius:999px;background:#e5484d;color:#fff;font-size:12.5px;font-weight:800;
+    display:none;align-items:center;justify-content:center;border:2px solid #fff}
+  .chat-fab .badge.show{display:flex}
+  .chat-panel{position:fixed;right:16px;bottom:86px;z-index:41;width:min(360px,calc(100vw - 24px));
+    height:min(520px,calc(100dvh - 120px));display:none;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg,rgba(11,44,78,.97),rgba(6,49,94,.97));
+    border:3px solid var(--sponge);border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+  .chat-panel.open{display:flex}
+  .chat-head{display:flex;align-items:center;gap:8px;padding:10px 14px;
+    background:linear-gradient(180deg,#f7d774,#eebd45);color:#5b3a12}
+  .chat-head .t{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:19px;flex:1}
+  .chat-close{border:none;background:rgba(91,58,18,.15);color:#5b3a12;width:30px;height:30px;
+    border-radius:50%;font-size:16px;font-weight:800;cursor:pointer;flex:none}
+  .chat-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+  .chat-empty{color:var(--muted);text-align:center;font-weight:600;padding:18px 8px}
+  .chat-msg{font-size:15px;line-height:1.35;overflow-wrap:break-word}
+  .chat-msg .who{font-weight:800}
+  .chat-msg .when{color:var(--muted);font-size:11.5px;font-weight:600;margin-left:6px}
+  .chat-msg .txt{color:var(--ink)}
+  .chat-del{display:none;border:none;background:none;color:#ff8a8e;font-size:13px;cursor:pointer;
+    padding:0 2px;margin-left:4px;vertical-align:middle}
+  body.is-admin .chat-del{display:inline-block}
+  .chat-form{border-top:2px solid rgba(255,217,59,.35);padding:10px;display:flex;flex-direction:column;gap:8px}
+  .chat-form input{width:100%;box-sizing:border-box;border:2px solid rgba(47,122,181,.8);
+    background:rgba(4,31,61,.85);color:var(--ink);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px}
+  .chat-form input::placeholder{color:#7fa3bd}
+  .chat-row{display:flex;gap:8px}
+  .chat-row input{flex:1;min-width:0}
+  .chat-send{flex:none;border:2px solid var(--sponge);background:linear-gradient(180deg,#ffd93b,#f5b921);
+    color:#5b3a12;font-weight:800;border-radius:10px;padding:0 16px;cursor:pointer;font-size:15px}
+  .chat-send:disabled{opacity:.55;cursor:default}
+  .chat-err{display:none;color:#ffb3b5;font-size:13px;font-weight:700}
+  .chat-err.show{display:block}
+  @media (max-width:640px){
+    .chat-panel{right:8px;left:8px;width:auto;bottom:82px;height:min(62dvh,520px)}
+    .chat-fab{right:12px;bottom:12px}
+  }
+
+
+  /* ---------- live do YouTube ---------- */
+  .live-fab{position:fixed;right:16px;bottom:86px;z-index:40;height:46px;padding:0 18px;border-radius:999px;
+    border:3px solid var(--sponge);background:linear-gradient(180deg,#0e6db8,#06315e);color:#fff;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:16px;line-height:1;cursor:pointer;
+    box-shadow:0 10px 26px rgba(0,0,0,.5);display:flex;align-items:center;gap:7px}
+  .live-fab .dot{width:11px;height:11px;border-radius:50%;background:#8aa5ba;flex:none}
+  .live-fab.on .dot{background:#e5484d;animation:livepulse 1.4s ease-in-out infinite}
+  @keyframes livepulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.65)}50%{box-shadow:0 0 0 8px rgba(229,72,77,0)}}
+  .live-overlay{position:fixed;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
+    background:rgba(2,20,40,.72);padding:14px}
+  .live-overlay.open{display:flex}
+  .live-panel{width:min(920px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;
+    background:linear-gradient(180deg,rgba(11,44,78,.98),rgba(6,49,94,.98));
+    border:3px solid var(--sponge);border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .live-head{display:flex;align-items:center;gap:8px;padding:10px 14px;
+    background:linear-gradient(180deg,#f7d774,#eebd45);color:#5b3a12}
+  .live-head .t{font-family:"Krabby Patty","Fredoka","Comic Sans MS",sans-serif;font-size:20px;flex:1}
+  .live-close{border:none;background:rgba(91,58,18,.15);color:#5b3a12;width:32px;height:32px;
+    border-radius:50%;font-size:16px;font-weight:800;cursor:pointer;flex:none}
+  .live-body{padding:14px}
+  .live-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  .live-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .live-empty{color:var(--muted);text-align:center;font-weight:700;font-size:17px;padding:34px 10px}
+  .live-admin{display:none;margin-top:14px;border-top:2px solid rgba(255,217,59,.35);padding-top:12px}
+  body.is-admin .live-admin{display:block}
+  .live-admin label{display:block;font-weight:700;font-size:14px;color:var(--muted);margin-bottom:7px}
+  .live-row{display:flex;gap:8px;flex-wrap:wrap}
+  .live-row input{flex:1;min-width:200px;box-sizing:border-box;border:2px solid rgba(47,122,181,.8);
+    background:rgba(4,31,61,.85);color:var(--ink);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px}
+  .live-row input::placeholder{color:#7fa3bd}
+  .live-save{flex:none;border:2px solid var(--sponge);background:linear-gradient(180deg,#ffd93b,#f5b921);
+    color:#5b3a12;font-weight:800;border-radius:10px;padding:0 16px;cursor:pointer;font-size:15px;min-height:42px}
+  .live-remove{flex:none;border:2px solid rgba(229,72,77,.8);background:rgba(90,16,22,.55);
+    color:#ffb3b5;font-weight:800;border-radius:10px;padding:0 16px;cursor:pointer;font-size:15px;min-height:42px}
+  .live-save:disabled,.live-remove:disabled{opacity:.55;cursor:default}
+  .live-err{display:none;color:#ffb3b5;font-size:13.5px;font-weight:700;margin-top:8px}
+  .live-err.show{display:block}
+  @media (max-width:640px){
+    .live-fab{right:12px;bottom:82px;height:44px;padding:0 15px;font-size:15px}
+    .live-overlay{padding:8px}
+    .live-body{padding:10px}
+  }
+
   @media (prefers-reduced-motion:reduce){
-    html{scroll-behavior:auto}.toast{transition:none}.bubble{animation:none;opacity:.35}.header-decor img{animation:none}
+    html{scroll-behavior:auto}.toast{transition:none}.bubble{animation:none;opacity:.35}.header-decor img{animation:none}.live-fab.on .dot{animation:none}
   }
 </style>
 </head>
@@ -332,6 +421,40 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="chat-fab" id="chatFab" type="button" aria-label="Abrir chat da torcida">💬<span class="badge" id="chatBadge">0</span></button>
+<section class="chat-panel" id="chatPanel" aria-label="Chat da torcida">
+  <div class="chat-head"><span class="t">Chat da torcida 🫧</span><button class="chat-close" id="chatClose" type="button" aria-label="Fechar chat">✕</button></div>
+  <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Carregando mensagens…</div></div>
+  <form class="chat-form" id="chatForm">
+    <input id="chatNick" type="text" maxlength="24" placeholder="Seu nick" autocomplete="nickname" />
+    <div class="chat-row">
+      <input id="chatText" type="text" maxlength="280" placeholder="Comenta aí…" autocomplete="off" />
+      <button class="chat-send" id="chatSend" type="submit">Enviar</button>
+    </div>
+    <div class="chat-err" id="chatErr" role="alert"></div>
+  </form>
+</section>
+
+
+<button class="live-fab" id="liveFab" type="button" aria-label="Assistir à live"><span class="dot"></span>Live</button>
+<div class="live-overlay" id="liveOverlay" role="dialog" aria-modal="true" aria-label="Live do campeonato">
+  <section class="live-panel">
+    <div class="live-head"><span class="t">Live do campeonato 🔴</span><button class="live-close" id="liveClose" type="button" aria-label="Fechar live">✕</button></div>
+    <div class="live-body">
+      <div id="liveContent"><div class="live-empty">A live ainda não começou 🧽</div></div>
+      <form class="live-admin" id="liveForm">
+        <label for="liveUrl">Link da live no YouTube (só o organizador vê isto)</label>
+        <div class="live-row">
+          <input id="liveUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" />
+          <button class="live-save" id="liveSave" type="submit">Salvar</button>
+          <button class="live-remove" id="liveRemove" type="button">Remover</button>
+        </div>
+        <div class="live-err" id="liveErr" role="alert"></div>
+      </form>
+    </div>
+  </section>
+</div>
+
 <script id="initial-state" type="application/json">null</script>
 
 <script>
@@ -927,6 +1050,303 @@
             'px;animation-duration:' + b[2] + 's;animation-delay:-' + (b[0] % 13) + 's"></span>';
   });
   decor.innerHTML = html;
+})();
+</script>
+<script>
+/* ---------- chat da torcida ---------- */
+(function(){
+  "use strict";
+  var fab = document.getElementById("chatFab");
+  var badge = document.getElementById("chatBadge");
+  var panel = document.getElementById("chatPanel");
+  var msgsEl = document.getElementById("chatMsgs");
+  var form = document.getElementById("chatForm");
+  var nickEl = document.getElementById("chatNick");
+  var textEl = document.getElementById("chatText");
+  var sendBtn = document.getElementById("chatSend");
+  var errEl = document.getElementById("chatErr");
+  if (!fab || !panel) return;
+
+  var open = false;
+  var seenIds = {};
+  var firstLoad = true;
+  var unread = 0;
+  var sending = false;
+
+  try { nickEl.value = localStorage.getItem("bracket-chat-nick") || ""; } catch(e){}
+
+  function esc(s){
+    return String(s).replace(/[&<>\"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function nickColor(nick){
+    var h = 0;
+    for (var i = 0; i < nick.length; i++) h = (h * 31 + nick.charCodeAt(i)) % 360;
+    return "hsl(" + h + ",85%,72%)";
+  }
+  function hhmm(ts){
+    var d = new Date(ts);
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function showErr(msg){
+    errEl.textContent = msg || "";
+    errEl.classList.toggle("show", !!msg);
+  }
+  function atBottom(){
+    return msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 60;
+  }
+  function render(messages){
+    var stick = atBottom() || firstLoad;
+    if (!messages.length){
+      msgsEl.innerHTML = '<div class="chat-empty">Nenhuma mensagem ainda. Manda a primeira! 🧽</div>';
+      return;
+    }
+    var html = "";
+    messages.forEach(function(m){
+      html += '<div class="chat-msg"><span class="who" style="color:' + nickColor(m.nick) + '">' +
+        esc(m.nick) + '</span><span class="when">' + hhmm(m.ts) + '</span>' +
+        '<button type="button" class="chat-del" data-del="' + esc(m.id) + '" title="Apagar mensagem" aria-label="Apagar mensagem">🗑</button>' +
+        '<br><span class="txt">' + esc(m.text) + '</span></div>';
+    });
+    msgsEl.innerHTML = html;
+    if (stick) msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+  function poll(){
+    fetch("/api/chat", {cache:"no-store"}).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(data){
+      var messages = (data && data.messages) || [];
+      var fresh = 0;
+      messages.forEach(function(m){
+        if (!seenIds[m.id]){ seenIds[m.id] = 1; if (!firstLoad) fresh++; }
+      });
+      if (fresh && !open){
+        unread += fresh;
+        badge.textContent = unread > 99 ? "99+" : String(unread);
+        badge.classList.add("show");
+      }
+      render(messages);
+      firstLoad = false;
+    }).catch(function(){ /* offline: mantém o que tem */ });
+  }
+  function setOpen(v){
+    open = v;
+    panel.classList.toggle("open", open);
+    if (open){
+      unread = 0;
+      badge.classList.remove("show");
+      poll();
+      setTimeout(function(){ msgsEl.scrollTop = msgsEl.scrollHeight; }, 30);
+      if (nickEl.value) textEl.focus(); else nickEl.focus();
+    }
+  }
+  fab.addEventListener("click", function(){ setOpen(!open); });
+  document.getElementById("chatClose").addEventListener("click", function(){ setOpen(false); });
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (sending) return;
+    var nick = nickEl.value.trim();
+    var text = textEl.value.trim();
+    if (!nick){ showErr("Coloca teu nick primeiro."); nickEl.focus(); return; }
+    if (!text){ showErr("Escreve uma mensagem."); textEl.focus(); return; }
+    try { localStorage.setItem("bracket-chat-nick", nick); } catch(err){}
+    sending = true;
+    sendBtn.disabled = true;
+    showErr("");
+    fetch("/api/chat", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({nick:nick, text:text})
+    }).then(function(r){
+      return r.json().then(function(data){ return {status:r.status, data:data}; });
+    }).then(function(res){
+      if (res.status !== 200){
+        showErr((res.data && res.data.error) || "Não deu pra enviar. Tenta de novo.");
+        return;
+      }
+      textEl.value = "";
+      poll();
+    }).catch(function(){
+      showErr("Sem conexão. Tenta de novo.");
+    }).then(function(){
+      sending = false;
+      sendBtn.disabled = false;
+      textEl.focus();
+    });
+  });
+
+  msgsEl.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-del]") : null;
+    if (!btn) return;
+    var pin = "";
+    try { pin = sessionStorage.getItem("bracket-admin-pin") || ""; } catch(err){}
+    fetch("/api/chat", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "x-admin-pin":pin},
+      body: JSON.stringify({delete: btn.getAttribute("data-del")})
+    }).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      poll();
+    }).catch(function(){ showErr("Não deu pra apagar a mensagem."); });
+  });
+
+  poll();
+  setInterval(poll, 4000);
+})();
+</script>
+
+<script>
+/* ---------- live do YouTube ---------- */
+(function(){
+  "use strict";
+  var fab = document.getElementById("liveFab");
+  var overlay = document.getElementById("liveOverlay");
+  var content = document.getElementById("liveContent");
+  var closeBtn = document.getElementById("liveClose");
+  var form = document.getElementById("liveForm");
+  var urlEl = document.getElementById("liveUrl");
+  var saveBtn = document.getElementById("liveSave");
+  var removeBtn = document.getElementById("liveRemove");
+  var errEl = document.getElementById("liveErr");
+  if (!fab || !overlay) return;
+
+  var currentUrl = null;
+  var open = false;
+  var saving = false;
+
+  function youtubeId(raw){
+    if (!raw || typeof raw !== "string") return null;
+    var u;
+    try { u = new URL(raw.trim()); } catch(e){ return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    var host = u.hostname.toLowerCase();
+    function idOk(id){ return /^[A-Za-z0-9_-]{6,}$/.test(id || "") ? id : null; }
+    if (host === "youtu.be") return idOk(u.pathname.split("/").filter(Boolean)[0]);
+    if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com" ||
+        host === "www.youtube-nocookie.com" || host === "youtube-nocookie.com"){
+      if (u.pathname === "/watch"){
+        var v = null;
+        u.search.replace(/[?&]v=([^&]+)/, function(m, g){ v = decodeURIComponent(g); });
+        return idOk(v);
+      }
+      var parts = u.pathname.split("/").filter(Boolean);
+      if (parts.length === 2 && (parts[0] === "live" || parts[0] === "embed" || parts[0] === "shorts"))
+        return idOk(parts[1]);
+    }
+    return null;
+  }
+
+  function render(){
+    var id = youtubeId(currentUrl);
+    fab.classList.toggle("on", !!id);
+    if (!open) return;
+    content.textContent = "";
+    if (!id){
+      var empty = document.createElement("div");
+      empty.className = "live-empty";
+      empty.textContent = "A live ainda não começou 🧽";
+      content.appendChild(empty);
+      return;
+    }
+    var frame = document.createElement("div");
+    frame.className = "live-frame";
+    var iframe = document.createElement("iframe");
+    iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0";
+    iframe.title = "Live do campeonato no YouTube";
+    iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+    iframe.setAttribute("allowfullscreen", "");
+    iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    frame.appendChild(iframe);
+    content.appendChild(frame);
+  }
+
+  function showErr(msg){
+    errEl.textContent = msg || "";
+    errEl.classList.toggle("show", !!msg);
+  }
+
+  function fetchLive(){
+    return fetch("/api/live", {cache:"no-store"}).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(data){
+      var next = (data && typeof data.url === "string" && data.url) ? data.url : null;
+      if (next !== currentUrl){
+        currentUrl = next;
+        if (document.activeElement !== urlEl) urlEl.value = currentUrl || "";
+        render();
+      }
+    }).catch(function(){ /* mantém o estado atual */ });
+  }
+
+  function openPanel(){
+    open = true;
+    overlay.classList.add("open");
+    render();
+    fetchLive();
+  }
+  function closePanel(){
+    open = false;
+    overlay.classList.remove("open");
+    content.textContent = ""; /* para o player */
+    showErr("");
+  }
+
+  fab.addEventListener("click", openPanel);
+  closeBtn.addEventListener("click", closePanel);
+  overlay.addEventListener("click", function(e){ if (e.target === overlay) closePanel(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && open) closePanel();
+  });
+
+  function save(url){
+    if (saving) return;
+    saving = true;
+    saveBtn.disabled = true;
+    removeBtn.disabled = true;
+    showErr("");
+    var pin = "";
+    try { pin = sessionStorage.getItem("bracket-admin-pin") || ""; } catch(e){}
+    fetch("/api/live", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "x-admin-pin":pin},
+      body: JSON.stringify({url: url})
+    }).then(function(r){
+      return r.json().then(function(data){ return {status:r.status, data:data}; });
+    }).then(function(res){
+      if (res.status !== 200){
+        showErr((res.data && res.data.error) || "Não deu pra salvar. Tenta de novo.");
+        return;
+      }
+      currentUrl = res.data.url || null;
+      urlEl.value = currentUrl || "";
+      render();
+    }).catch(function(){
+      showErr("Sem conexão. Tenta de novo.");
+    }).then(function(){
+      saving = false;
+      saveBtn.disabled = false;
+      removeBtn.disabled = false;
+    });
+  }
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var url = urlEl.value.trim();
+    if (!youtubeId(url)){
+      showErr("Cole um link válido do YouTube (watch, live ou youtu.be).");
+      return;
+    }
+    save(url);
+  });
+  removeBtn.addEventListener("click", function(){ save(""); });
+
+  fetchLive();
+  setInterval(fetchLive, 30000);
 })();
 </script>
 </body>
