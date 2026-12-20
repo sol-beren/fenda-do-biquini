@@ -422,7 +422,17 @@
     border-radius:50%;font-size:16px;font-weight:800;cursor:pointer;flex:none}
   .live-body{padding:12px}
   .live-layout{display:flex;gap:12px;align-items:stretch;height:var(--live-row-h)}
-  .live-main{flex:1;min-width:0;min-height:0;display:flex}
+  .live-main{flex:1;min-width:0;min-height:0;display:flex;position:relative}
+  .score-overlay{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
+    display:none;max-width:calc(100% - 16px);padding:7px 18px;border-radius:999px;text-align:center;
+    background:rgba(4,24,46,.82);border:2px solid var(--sponge);box-shadow:0 6px 18px rgba(0,0,0,.5);
+    color:var(--ink);font-family:"Fredoka",sans-serif;font-size:16px;font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .score-overlay.show{display:block}
+  .score-overlay .nums{font-size:20px;font-weight:700;color:#fff}
+  .score-overlay .map{color:var(--sponge)}
+  .score-mini{top:46px;font-size:13px;padding:4px 12px}
+  .score-mini .nums{font-size:15px}
   .live-main > #liveContent{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
   .live-chat{width:340px;flex:none;height:100%;display:flex;flex-direction:column;overflow:hidden;min-height:0;
     background:rgba(4,31,61,.55);border:2px solid rgba(255,217,59,.35);border-radius:14px}
@@ -603,6 +613,7 @@
 <div class="live-mini" id="liveMini" hidden>
   <div class="live-mini-head"><span class="t">🔴 AO VIVO</span><button class="live-mini-btn" id="liveMiniExpand" type="button" aria-label="Expandir live">⛶</button><button class="live-mini-btn" id="liveMiniClose" type="button" aria-label="Fechar mini-player">✕</button></div>
   <div class="live-mini-frame" id="liveMiniFrame"></div>
+  <div class="score-overlay score-mini" id="scoreMini" aria-live="polite"></div>
 </div>
 <button class="live-fab" id="liveFab" type="button" aria-label="Assistir à live"><span class="dot"></span>Live</button>
 <div class="live-overlay" id="liveOverlay" role="dialog" aria-modal="true" aria-label="Live do campeonato">
@@ -612,6 +623,7 @@
       <div class="live-layout">
         <div class="live-main">
           <div id="liveContent"><div class="live-empty">A live ainda não começou 🧽</div></div>
+          <div class="score-overlay" id="scoreOverlay" aria-live="polite"></div>
         </div>
         <aside class="live-chat" aria-label="Chat da torcida">
           <div class="live-chat-head">Chat da torcida 🫧</div>
@@ -2094,6 +2106,12 @@
   var mapEl = document.getElementById("scoreMap");
   var teamsEl = document.getElementById("scoreTeams");
   var numsEl = document.getElementById("scoreNums");
+  var overlayEl = document.getElementById("scoreOverlay");
+  var miniEl = document.getElementById("scoreMini");
+  function hideOverlays(){
+    if (overlayEl) overlayEl.classList.remove("show");
+    if (miniEl) miniEl.classList.remove("show");
+  }
   var last = null;
 
   var manual = null; /* {score:[a,b],map,label} quando placar manual ativo */
@@ -2110,9 +2128,9 @@
   }
 
   function render(d){
-    if (!d || (!d.url && !d.manual)){ bar.classList.remove("show"); return; }
+    if (!d || (!d.url && !d.manual)){ bar.classList.remove("show"); hideOverlays(); return; }
     if (d.finished && d.finishedAt && Date.now() - d.finishedAt > 30*60*1000){
-      bar.classList.remove("show"); return;
+      bar.classList.remove("show"); hideOverlays(); return;
     }
     if (d.url){ link.href = d.url; link.removeAttribute("aria-disabled"); }
     else { link.removeAttribute("href"); }
@@ -2129,6 +2147,39 @@
     numsEl.textContent = (d.score && (d.live || d.finished))
       ? (d.score[0] + " × " + d.score[1]) : "";
     bar.classList.add("show");
+    /* placar sobreposto no topo da transmissão (modal + mini) */
+    var hasScore = !!(d.score && (d.live || d.finished));
+    if (hasScore){
+      var dot = d.finished ? "🏁 " : "🔴 ";
+      var mapTxt = d.map ? d.map + " • " : "";
+      if (overlayEl){
+        overlayEl.textContent = "";
+        var pre = document.createElement("span");
+        pre.textContent = dot;
+        var mapSpan = document.createElement("span");
+        mapSpan.className = "map"; mapSpan.textContent = mapTxt;
+        var teamsSpan = document.createElement("span");
+        teamsSpan.textContent = teamsEl.textContent + " ";
+        var numsSpan = document.createElement("span");
+        numsSpan.className = "nums"; numsSpan.textContent = numsEl.textContent;
+        overlayEl.appendChild(pre); overlayEl.appendChild(mapSpan);
+        overlayEl.appendChild(teamsSpan); overlayEl.appendChild(numsSpan);
+        overlayEl.classList.add("show");
+      }
+      if (miniEl){
+        miniEl.textContent = "";
+        var mPre = document.createElement("span");
+        mPre.textContent = dot;
+        var mNums = document.createElement("span");
+        mNums.className = "nums"; mNums.textContent = numsEl.textContent;
+        var mMap = document.createElement("span");
+        mMap.className = "map"; mMap.textContent = d.map ? " • " + d.map : "";
+        miniEl.appendChild(mPre); miniEl.appendChild(mNums); miniEl.appendChild(mMap);
+        miniEl.classList.add("show");
+      }
+    } else {
+      hideOverlays();
+    }
   }
 
   function poll(){
