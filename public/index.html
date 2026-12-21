@@ -106,6 +106,18 @@
   @media (max-width:560px){ .header-decor .c-squid,.header-decor .c-pine{display:none} }
 
 
+
+  /* patrocinadores: placa estilo Siri Cascudo */
+  .sponsors{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:14px auto 2px;max-width:920px}
+  .sponsors .s-label{font-family:"Krabby Patty","Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;
+    font-size:clamp(13px,2.2vw,16px);color:var(--sponge2);text-shadow:0 2px 0 rgba(76,44,16,.65)}
+  .sponsors .s-list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .sponsors .s-item{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;
+    background:linear-gradient(180deg,#f7e3ae,#eecf8a);border:2px solid #a8732a;color:#5b3410;
+    box-shadow:0 3px 0 rgba(122,64,4,.55),0 8px 18px rgba(0,0,0,.28);
+    font-family:"Krabby Patty","Barlow Condensed",sans-serif;font-size:clamp(16px,2.8vw,21px);letter-spacing:.03em}
+  .sponsors .s-item .s-ico{font-size:.95em}
+
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:20px 0 16px}
   .btn{
     max-width:100%;white-space:normal;min-height:44px;padding:9px 20px;border-radius:12px;border:2px solid var(--brown);
@@ -494,6 +506,15 @@
     </div>
   </header>
 
+
+
+  <!-- Patrocinadores: pra adicionar outro, copie um <span class="s-item"> abaixo -->
+  <section class="sponsors" aria-label="Patrocinadores">
+    <span class="s-label">Patrocinadores</span>
+    <span class="s-list">
+      <span class="s-item"><span class="s-ico" aria-hidden="true">🐠🍔</span>Aquários Lanches</span>
+    </span>
+  </section>
 
   <div class="toolbar">
     <button class="btn primary admin-only" id="shuffleBtn" type="button">Embaralhar times</button>
