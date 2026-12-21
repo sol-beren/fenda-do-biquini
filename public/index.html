@@ -295,7 +295,7 @@
   .champ-fab{display:none}
   .champ-fab.show{display:inline-flex;align-items:center;gap:6px}
   .champion .champ-open{margin-top:16px}
-  .champ-overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  .champ-overlay{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;
     padding:16px;overflow:hidden;
     background:
       radial-gradient(720px 340px at 50% -80px, rgba(255,217,59,.45), transparent 65%),
@@ -1166,7 +1166,8 @@
     if (!champCurrent) return;
     buildChampParty();
     champOverlay.classList.add("open");
-    if (withMusic) startFanfare();
+    startFanfare(); /* tenta tocar já; se o navegador bloquear autoplay com som,
+                        o contexto fica suspenso e o 1º clique/toque/tecla destrava */
   }
   function closeChampionScreen(){
     champOverlay.classList.remove("open");
@@ -1180,7 +1181,7 @@
       champBtn.classList.add("show");
       if (champShownFor !== gf.winner){
         champShownFor = gf.winner;
-        openChampionScreen(false); /* abre sozinha; música só com clique (navegador bloqueia autoplay com som) */
+        openChampionScreen(false); /* abre sozinha por cima de tudo, fanfarra rolando (destrava no 1º gesto) */
       }
     } else {
       champCurrent = null;
@@ -1254,6 +1255,11 @@
   function scheduleFanfareLoop(){
     if (!fanfare.playing) return;
     var ctx = fanfare.ctx;
+    if (ctx.state !== "running"){
+      /* autoplay bloqueado: espera o 1º gesto destravar, sem empilhar loops */
+      fanfare.timer = setTimeout(scheduleFanfareLoop, 400);
+      return;
+    }
     var beat = 0.34; /* ~176 bpm, clima de pódio */
     var t = ctx.currentTime + 0.06;
     var start = t;
@@ -1299,6 +1305,21 @@
   champMusicBtn.addEventListener("click", function(){
     if (fanfare.playing) stopFanfare(); else startFanfare();
   });
+  /* Qualquer primeiro gesto na página (clique, toque ou tecla) com a tela de
+     campeões aberta inicia a fanfarra, sem precisar do botão específico.
+     Não vale pro botão de parar/fechar nem pro Esc (intenção de parar/fechar),
+     e não reinicia se o usuário parou a música de propósito. */
+  function unlockFanfare(ev){
+    if (!champOverlay.classList.contains("open")) return;
+    if (!fanfare.playing || !fanfare.ctx || fanfare.ctx.state === "running") return;
+    if (ev.type === "keydown" && ev.key === "Escape") return;
+    var t = ev.target;
+    if (t && t.closest && t.closest("#champMusic,#champClose")) return;
+    fanfare.ctx.resume();
+  }
+  document.addEventListener("pointerdown", unlockFanfare, true);
+  document.addEventListener("touchstart", unlockFanfare, true);
+  document.addEventListener("keydown", unlockFanfare, true);
 
 
   /* ---------- toast ---------- */
