@@ -358,8 +358,40 @@
     box-shadow:0 10px 24px rgba(0,0,0,.45)}
   .champ-music:hover{filter:brightness(1.06)}
   .champ-music.playing{background:linear-gradient(180deg,#ffb3ab,#e5484d);border-color:#ffd9d4;color:#fff}
+
+  /* vice-campeões chorando no canto (zoeira leve) */
+  .champ-sad{position:absolute;left:18px;bottom:16px;z-index:2;pointer-events:none;
+    display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+  .champ-sad .sad-label{color:#a9c6e8;font-family:"Fredoka",sans-serif;font-weight:700;
+    font-size:13px;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  .champ-sad .sad-duo{display:flex;gap:14px}
+  .champ-sad .sad-player{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;
+    width:78px;animation:sadDroop 2.6s ease-in-out infinite alternate}
+  .champ-sad .sad-player:nth-child(2){animation-delay:.9s}
+  @keyframes sadDroop{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(4px) rotate(1.5deg)}}
+  .champ-sad .sad-cloud{font-size:30px;line-height:1;filter:grayscale(.35) brightness(.9);
+    animation:sadCloud 3.2s ease-in-out infinite alternate}
+  @keyframes sadCloud{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+  .champ-sad .sad-face{position:relative}
+  .champ-sad .sad-face img.avatar,.champ-sad .sad-face .avatar.placeholder{
+    width:60px;height:60px;border-radius:16px;border:3px solid #7fa8cc;object-fit:cover;display:block;
+    filter:grayscale(.65) brightness(.82);background:#123f68;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+  .champ-sad .tear{position:absolute;top:16px;font-size:14px;line-height:1;opacity:0;
+    animation:tearFall 1.5s ease-in infinite}
+  .champ-sad .tear.l{left:-9px}
+  .champ-sad .tear.r{right:-9px;animation-delay:.75s}
+  @keyframes tearFall{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(36px);opacity:0}}
+  .champ-sad .sad-name{font-family:"Fredoka",sans-serif;font-weight:700;font-size:13px;line-height:1.1;
+    color:#cfe2f7;text-align:center;max-width:84px;overflow-wrap:anywhere;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  @media (max-width:860px){
+    .champ-sad{position:static;margin-top:16px}
+    .champ-sad .sad-player{width:68px}
+    .champ-sad .sad-face img.avatar,.champ-sad .sad-face .avatar.placeholder{width:52px;height:52px}
+    .champ-sad .sad-cloud{font-size:26px}
+  }
   @media (prefers-reduced-motion:reduce){
-    .champ-confetti i,.champ-bubbles i,.champ-stage .party,.champ-stage .big-trophy{animation:none}
+    .champ-confetti i,.champ-bubbles i,.champ-stage .party,.champ-stage .big-trophy,
+    .champ-sad .sad-player,.champ-sad .sad-cloud,.champ-sad .tear{animation:none}
   }
 
   @media (max-width:640px){
@@ -723,6 +755,7 @@
     <div class="champ-actions">
       <button class="champ-music" id="champMusic" type="button">🎵 Tocar fanfarra</button>
     </div>
+    <div class="champ-sad" id="champSad" aria-label="Vice-campeões tristes"></div>
   </section>
 </div>
 
@@ -1160,6 +1193,22 @@
       ? " · " + gf.score[0] + " × " + gf.score[1] + " na grande final" : "";
     document.getElementById("champScore").textContent =
       "Time " + champ.num + scoreTxt + " · Campeões da Fenda do Biquíni 🧽";
+    /* vice-campeões chorando no canto: perdedor da grande final
+       (vencedor da upper × vencedor da lower; fallback t3 = cass1N + CORINGA) */
+    var uf = state.results.UF, lf = state.results.LF, sadId = "t3";
+    if (uf && lf && uf.winner && lf.winner)
+      sadId = (uf.winner === teamId) ? lf.winner : uf.winner;
+    var sadBox = document.getElementById("champSad");
+    if (sadBox && PLAYERS[sadId] && sadId !== teamId){
+      sadBox.innerHTML = '<div class="sad-label">Vice-campeões 😢</div><div class="sad-duo">' +
+        PLAYERS[sadId].map(function(p){
+          return '<div class="sad-player"><span class="sad-cloud" aria-hidden="true">🌧️</span>' +
+            '<span class="sad-face">' + avatarHtml(p) +
+            '<span class="tear l" aria-hidden="true">💧</span>' +
+            '<span class="tear r" aria-hidden="true">💧</span></span>' +
+            '<div class="sad-name">' + esc(p.name) + '</div></div>';
+        }).join("") + '</div>';
+    } else if (sadBox) sadBox.innerHTML = "";
   }
 
   function openChampionScreen(withMusic){
