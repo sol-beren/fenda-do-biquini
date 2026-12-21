@@ -381,6 +381,9 @@
   .champ-sad .tear.l{left:-9px}
   .champ-sad .tear.r{right:-9px;animation-delay:.75s}
   @keyframes tearFall{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(36px);opacity:0}}
+  .champ-sad .cry-face{position:absolute;right:-14px;bottom:-12px;z-index:3;font-size:36px;line-height:1;
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));animation:cryBob 1.1s ease-in-out infinite alternate}
+  @keyframes cryBob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(3px) rotate(4deg)}}
   .champ-sad .sad-name{font-family:"Fredoka",sans-serif;font-weight:700;font-size:13px;line-height:1.1;
     color:#cfe2f7;text-align:center;max-width:84px;overflow-wrap:anywhere;text-shadow:0 2px 6px rgba(0,0,0,.6)}
   @media (max-width:860px){
@@ -388,10 +391,11 @@
     .champ-sad .sad-player{width:68px}
     .champ-sad .sad-face img.avatar,.champ-sad .sad-face .avatar.placeholder{width:52px;height:52px}
     .champ-sad .sad-cloud{font-size:26px}
+    .champ-sad .cry-face{font-size:31px;right:-12px;bottom:-10px}
   }
   @media (prefers-reduced-motion:reduce){
     .champ-confetti i,.champ-bubbles i,.champ-stage .party,.champ-stage .big-trophy,
-    .champ-sad .sad-player,.champ-sad .sad-cloud,.champ-sad .tear{animation:none}
+    .champ-sad .sad-player,.champ-sad .sad-cloud,.champ-sad .tear,.champ-sad .cry-face{animation:none}
   }
 
   @media (max-width:640px){
@@ -1205,7 +1209,8 @@
           return '<div class="sad-player"><span class="sad-cloud" aria-hidden="true">🌧️</span>' +
             '<span class="sad-face">' + avatarHtml(p) +
             '<span class="tear l" aria-hidden="true">💧</span>' +
-            '<span class="tear r" aria-hidden="true">💧</span></span>' +
+            '<span class="tear r" aria-hidden="true">💧</span>' +
+            '<span class="cry-face" aria-hidden="true">😭</span></span>' +
             '<div class="sad-name">' + esc(p.name) + '</div></div>';
         }).join("") + '</div>';
     } else if (sadBox) sadBox.innerHTML = "";
