@@ -1,10 +1,13 @@
 // Roleta de mapas — Vercel Serverless Function.
 // Persistência: Upstash Redis (REST), sem dependências npm.
 // Mesmas variáveis do api/state.js / api/chat.js / api/live.js.
-// GET  -> { configured, result: { map, ts, spinId } | null }
-// POST {spin:true}  + header x-admin-pin -> servidor sorteia 1 dos 4 mapas,
-//        salva e retorna { ok:true, result } (só o organizador gira)
-// POST {clear:true} + PIN -> limpa o resultado pra próxima partida
+// GET  -> { configured, result: { map, ts, spinId } | null, disabled: [mapas removidos] }
+// POST {spin:true}  + header x-admin-pin -> servidor sorteia 1 dos mapas ATIVOS
+//        (fora os removidos), salva e retorna { ok:true, result, disabled }
+// POST {clear:true} + PIN -> limpa só o resultado (removidos continuam removidos)
+// POST {toggle:"Dust2"} + PIN -> remove/reativa um mapa do sorteio
+// POST {enableAll:true} + PIN -> reativa todos os mapas
+// Estado no Redis: { result, disabled } (formato antigo era só o result)
 
 const crypto = require("crypto");
 
@@ -104,15 +107,37 @@ async function checkPin(cfg, req, res) {
   return true;
 }
 
-function parseResult(raw) {
-  if (!raw) return null;
+function cleanResult(r) {
+  if (r && MAPS.includes(r.map) && r.spinId) {
+    return { map: r.map, ts: Number(r.ts) || 0, spinId: String(r.spinId) };
+  }
+  return null;
+}
+
+function parseState(raw) {
+  const state = { result: null, disabled: [] };
+  if (!raw) return state;
   try {
     const r = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (r && MAPS.includes(r.map) && r.spinId) {
-      return { map: r.map, ts: Number(r.ts) || 0, spinId: String(r.spinId) };
+    if (!r || typeof r !== "object") return state;
+    if (r.map) {
+      state.result = cleanResult(r); // formato antigo: só o resultado
+    } else {
+      state.result = cleanResult(r.result);
+      if (Array.isArray(r.disabled)) {
+        state.disabled = MAPS.filter((m) => r.disabled.includes(m));
+      }
     }
-  } catch (e) { /* resultado corrompido vira null */ }
-  return null;
+  } catch (e) { /* estado corrompido vira vazio */ }
+  return state;
+}
+
+async function readState(cfg) {
+  return parseState(await redisCommand(cfg, ["GET", KEY]));
+}
+
+async function writeState(cfg, state) {
+  await redisCommand(cfg, ["SET", KEY, JSON.stringify(state)]);
 }
 
 module.exports = async (req, res) => {
@@ -120,9 +145,9 @@ module.exports = async (req, res) => {
 
   try {
     if (req.method === "GET") {
-      if (!cfg) return send(res, 200, { configured: false, result: null });
-      const result = parseResult(await redisCommand(cfg, ["GET", KEY]));
-      return send(res, 200, { configured: true, result });
+      if (!cfg) return send(res, 200, { configured: false, result: null, disabled: [] });
+      const state = await readState(cfg);
+      return send(res, 200, { configured: true, result: state.result, disabled: state.disabled });
     }
 
     if (req.method === "POST") {
@@ -134,19 +159,45 @@ module.exports = async (req, res) => {
       if (!(await checkPin(cfg, req, res))) return;
       const body = await readBody(req);
 
+      const state = await readState(cfg);
+
       if (body && body.clear === true) {
-        await redisCommand(cfg, ["DEL", KEY]);
-        return send(res, 200, { ok: true, result: null });
+        state.result = null; // removidos continuam removidos
+        await writeState(cfg, state);
+        return send(res, 200, { ok: true, result: null, disabled: state.disabled });
+      }
+
+      if (body && typeof body.toggle === "string") {
+        if (!MAPS.includes(body.toggle)) {
+          return send(res, 400, { error: "Mapa inválido." });
+        }
+        state.disabled = state.disabled.includes(body.toggle)
+          ? state.disabled.filter((m) => m !== body.toggle)
+          : MAPS.filter((m) => m === body.toggle || state.disabled.includes(m));
+        await writeState(cfg, state);
+        return send(res, 200, { ok: true, result: state.result, disabled: state.disabled });
+      }
+
+      if (body && body.enableAll === true) {
+        state.disabled = [];
+        await writeState(cfg, state);
+        return send(res, 200, { ok: true, result: state.result, disabled: state.disabled });
       }
 
       if (body && body.spin === true) {
-        const result = {
-          map: MAPS[crypto.randomInt(MAPS.length)],
+        const active = MAPS.filter((m) => !state.disabled.includes(m));
+        if (active.length === 0) {
+          return send(res, 400, {
+            error: "Todos os mapas estão removidos. Reative pelo menos um pra girar.",
+          });
+        }
+        state.result = {
+          map: active[crypto.randomInt(active.length)],
           ts: Date.now(),
           spinId: crypto.randomBytes(8).toString("hex"),
         };
-        await redisCommand(cfg, ["SET", KEY, JSON.stringify(result)]);
-        return send(res, 200, { ok: true, result });
+        await writeState(cfg, state);
+        return send(res, 200, { ok: true, result: state.result, disabled: state.disabled });
       }
 
       return send(res, 400, { error: "Ação inválida." });

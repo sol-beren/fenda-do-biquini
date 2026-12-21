@@ -457,6 +457,18 @@
   .map-slice{transition:opacity .45s ease}
   .map-wheel.has-winner .map-slice{opacity:.4}
   .map-wheel.has-winner .map-slice.winner{opacity:1}
+  .map-slice.disabled{opacity:.14 !important}
+  .map-label{transition:opacity .45s ease}
+  .map-label.disabled{opacity:.35;text-decoration:line-through}
+  .map-toggles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .map-toggle{border:2px solid rgba(255,217,59,.55);background:rgba(11,44,78,.65);color:#fff;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:14.5px;border-radius:999px;
+    padding:7px 14px;cursor:pointer}
+  .map-toggle .x{color:#ffb3b5;margin-left:5px}
+  .map-toggle.off{opacity:.55;text-decoration:line-through;border-color:rgba(255,255,255,.25)}
+  .map-toggle.off .x{color:#9be15d;text-decoration:none}
+  .map-toggle:disabled{opacity:.45;cursor:default}
+  body:not(.is-admin) .map-toggle{cursor:default}
   .map-result{min-height:44px;margin-top:14px;font-family:"Fredoka",sans-serif;font-weight:700;
     font-size:clamp(24px,6vw,34px);line-height:1.15;color:#fff;
     text-shadow:0 3px 0 rgba(122,74,33,.9)}
@@ -607,9 +619,11 @@
       </div>
       <div class="map-result" id="mapResult"></div>
       <div class="map-status" id="mapStatus">Dust2, Mirage, Inferno ou Overpass?</div>
+      <div class="map-toggles" id="mapToggles" aria-label="Mapas no sorteio"></div>
       <div class="map-actions">
         <button class="map-spin admin-only" id="mapSpin" type="button">🎡 Girar roleta</button>
         <button class="map-clear admin-only" id="mapClear" type="button">Limpar</button>
+        <button class="map-clear admin-only" id="mapEnableAll" type="button">Reativar todos</button>
       </div>
       <div class="map-note">Só o organizador gira — todo mundo vê o mesmo resultado 🧽</div>
       <div class="map-err" id="mapErr" role="alert"></div>
@@ -1866,6 +1880,8 @@
   var statusEl = document.getElementById("mapStatus");
   var spinBtn = document.getElementById("mapSpin");
   var clearBtn = document.getElementById("mapClear");
+  var enableAllBtn = document.getElementById("mapEnableAll");
+  var togglesEl = document.getElementById("mapToggles");
   var errEl = document.getElementById("mapErr");
   if (!fab || !overlay || !wheel) return;
 
@@ -1882,7 +1898,7 @@
         '" stroke="#0b2c4e" stroke-width="5"/>');
       var lp = pt(mid, 122).split(",");
       var rot = (mid > 90 && mid < 270) ? mid + 180 : mid;
-      parts.push('<text x="' + lp[0] + '" y="' + lp[1] + '" text-anchor="middle" dominant-baseline="middle"' +
+      parts.push('<text class="map-label" data-i="' + i + '" x="' + lp[0] + '" y="' + lp[1] + '" text-anchor="middle" dominant-baseline="middle"' +
         ' transform="rotate(' + rot + ' ' + lp[0] + ' ' + lp[1] + ')"' +
         ' font-family="Fredoka,sans-serif" font-weight="700" font-size="31" fill="#ffffff"' +
         ' stroke="rgba(11,44,78,.55)" stroke-width="4" paint-order="stroke">' + MAPS[i] + '</text>');
@@ -1896,6 +1912,54 @@
   buildWheel();
 
   var open = false, spinning = false, initialized = false;
+  var disabled = [];
+  function isAdmin(){ return document.body.classList.contains("is-admin"); }
+  function activeMaps(){ return MAPS.filter(function(m){ return disabled.indexOf(m) < 0; }); }
+  function idleStatus(){
+    var act = activeMaps();
+    if (!act.length) return "Todos os mapas removidos — reative pelo menos um.";
+    if (act.length === 1) return "Só restou " + act[0] + " no sorteio.";
+    return act.slice(0, -1).join(", ") + " ou " + act[act.length - 1] + "?";
+  }
+  function renderToggles(){
+    if (!togglesEl) return;
+    togglesEl.textContent = "";
+    MAPS.forEach(function(m, i){
+      var off = disabled.indexOf(m) >= 0;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "map-toggle" + (off ? " off" : "");
+      b.style.borderColor = off ? "" : COLORS[i];
+      b.textContent = m;
+      var x = document.createElement("span");
+      x.className = "x";
+      x.textContent = off ? "↩" : "✕";
+      b.appendChild(x);
+      b.title = off ? ("Reativar " + m) : ("Remover " + m + " do sorteio");
+      b.setAttribute("aria-pressed", off ? "true" : "false");
+      if (!isAdmin()) b.disabled = true;
+      b.addEventListener("click", function(){
+        if (!isAdmin() || spinning) return;
+        postAction({toggle:m});
+      });
+      togglesEl.appendChild(b);
+    });
+    var slices = wheel.querySelectorAll(".map-slice");
+    var labels = wheel.querySelectorAll(".map-label");
+    for (var i = 0; i < MAPS.length; i++){
+      var off2 = disabled.indexOf(MAPS[i]) >= 0;
+      if (slices[i]) slices[i].classList.toggle("disabled", off2);
+      if (labels[i]) labels[i].classList.toggle("disabled", off2);
+    }
+    if (enableAllBtn) enableAllBtn.disabled = !disabled.length;
+  }
+  function applyDisabled(list){
+    var next = Array.isArray(list) ? MAPS.filter(function(m){ return list.indexOf(m) >= 0; }) : [];
+    if (next.join("|") === disabled.join("|")) { renderToggles(); return; }
+    disabled = next;
+    renderToggles();
+    if (!seenSpinId && !spinning) statusEl.textContent = idleStatus();
+  }
   var seenSpinId = null, rotation = 0, pollTimer = null, spinTimer = null;
   var reduced = false;
   try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
@@ -1927,7 +1991,7 @@
   function resetUi(){
     wheel.classList.remove("has-winner");
     resultEl.textContent = "";
-    statusEl.textContent = "Dust2, Mirage, Inferno ou Overpass?";
+    statusEl.textContent = idleStatus();
   }
   function showStatic(result){
     rotation = targetAngle(result);
@@ -1962,6 +2026,7 @@
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function(data){
+      applyDisabled(data && data.disabled);
       var result = data && data.result;
       if (!result || MAPS.indexOf(result.map) < 0){
         if (initialized && seenSpinId !== null && !spinning) resetUi();
@@ -2005,6 +2070,7 @@
     showErr("");
     spinBtn.disabled = true;
     clearBtn.disabled = true;
+    if (enableAllBtn) enableAllBtn.disabled = true;
     var pin = "";
     try { pin = sessionStorage.getItem("bracket-admin-pin") || ""; } catch(e){}
     fetch("/api/map", {
@@ -2018,23 +2084,32 @@
         showErr((res.data && res.data.error) || "Não deu certo. Tenta de novo.");
         return;
       }
-      if (res.data.result){
+      applyDisabled(res.data.disabled);
+      if (body.spin && res.data.result){
         seenSpinId = res.data.result.spinId;
         initialized = true;
         animate(res.data.result);
-      } else {
+      } else if (body.clear){
         seenSpinId = null;
         resetUi();
+      } else if (res.data.result){
+        seenSpinId = res.data.result.spinId;
+        initialized = true;
       }
     }).catch(function(){
       showErr("Sem conexão. Tenta de novo.");
     }).then(function(){
       clearBtn.disabled = false;
+      renderToggles();
       if (!spinning) spinBtn.disabled = false;
     });
   }
   spinBtn.addEventListener("click", function(){ postAction({spin:true}, spinBtn); });
   clearBtn.addEventListener("click", function(){ postAction({clear:true}, clearBtn); });
+  if (enableAllBtn) enableAllBtn.addEventListener("click", function(){ postAction({enableAll:true}, enableAllBtn); });
+  renderToggles();
+  /* admin loga depois: re-renderiza toggles pra habilitar os botões */
+  new MutationObserver(renderToggles).observe(document.body, {attributes:true, attributeFilter:["class"]});
 
   fetchMap();
 })();
